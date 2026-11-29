@@ -74,7 +74,7 @@ def cmd_init(a):
             cfg["market"]["currency"] = a.currency
             cfg["minimum_pay"]["currency"] = a.currency
         if a.min_pay is not None:
-            cfg["minimum_pay"]["amount"] = a.min_pay
+            cfg["minimum_pay"]["amount"] = int(a.min_pay) if float(a.min_pay).is_integer() else a.min_pay
         if a.browser:
             cfg["browser"]["name"] = a.browser
         if a.sites:
