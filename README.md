@@ -21,14 +21,14 @@ whatever folder you start it in.
 From GitHub, inside Claude Code:
 
 ```
-/plugin marketplace add <github-user>/claude-personal-skills
+/plugin marketplace add IzoManuel/claude-personal-skills
 /plugin install career@claude-personal-skills
 ```
 
 Or from a terminal:
 
 ```bash
-claude plugin marketplace add <github-user>/claude-personal-skills
+claude plugin marketplace add IzoManuel/claude-personal-skills
 ```
 
 ```bash
@@ -38,7 +38,7 @@ claude plugin install career@claude-personal-skills
 From a local clone (useful while editing the skills; changes apply in the next session):
 
 ```bash
-git clone https://github.com/<github-user>/claude-personal-skills.git ~/claude-personal-skills
+git clone https://github.com/IzoManuel/claude-personal-skills.git ~/claude-personal-skills
 ```
 
 ```bash
