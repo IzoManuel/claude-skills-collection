@@ -1,0 +1,197 @@
+:root {
+  --ink: #1f2937;
+  --muted: #4b5563;
+  --rule: #d1d5db;
+  --accent: #111827;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@page {
+  size: Letter;
+  margin: 0.55in 0.6in;
+}
+
+body {
+  margin: 0;
+  background: #f3f4f6;
+  color: var(--ink);
+  font: 14px/1.45 Arial, Helvetica, sans-serif;
+}
+
+.page {
+  max-width: 8.5in;
+  margin: 24px auto;
+  padding: 36px 42px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.08);
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+h1, h2, h3 {
+  break-after: avoid-page;
+  page-break-after: avoid;
+}
+
+p, li {
+  orphans: 3;
+  widows: 3;
+}
+
+.header {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.name,
+.page > h1 {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.contact,
+.page > h1 + p {
+  color: var(--muted);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.contact a,
+body a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contact a:hover,
+body a:hover {
+  text-decoration: underline;
+}
+
+.summary {
+  margin: 14px 0 16px;
+  font-size: 13px;
+}
+
+.page > p {
+  margin: 4px 0;
+}
+
+.page > h1 + p {
+  margin-bottom: 14px;
+}
+
+.section {
+  margin-top: 14px;
+}
+
+.section-title,
+.page > h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 14px 0 8px;
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.role {
+  margin-bottom: 12px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.role-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 2px;
+}
+
+.role-title {
+  font-weight: 700;
+}
+
+.role-date {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+li {
+  margin: 0 0 4px;
+}
+
+.technologies {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.project {
+  margin-bottom: 12px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.project-title {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.project-desc {
+  margin-bottom: 4px;
+}
+
+.education {
+  margin-top: 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.page > h2 + ul,
+.page > h2 + p,
+.section-title + .skills,
+.section-title + .role,
+.section-title + .project {
+  break-before: avoid-page;
+  page-break-before: avoid;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

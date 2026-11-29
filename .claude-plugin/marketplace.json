@@ -1,0 +1,14 @@
+{
+  "name": "claude-personal-skills",
+  "description": "Practical Claude Code skills for personal life admin: job search first, more to come.",
+  "owner": {
+    "name": "claude-personal-skills contributors"
+  },
+  "plugins": [
+    {
+      "name": "career",
+      "source": "./plugins/career",
+      "description": "Job search: sweep job sites, check fit and pay, tailor CVs per job, and fill applications up to a confirmed submit."
+    }
+  ]
+}

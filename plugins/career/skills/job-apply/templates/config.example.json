@@ -1,0 +1,35 @@
+{
+  "workspace": "~/job-search",
+  "candidate_name": "",
+  "files": {
+    "profile": "master-profile.md",
+    "evidence": [],
+    "rules": ["application-answers.md"],
+    "tracker": "application-tracker.md",
+    "ledger": "job-ledger.json",
+    "cv_dir": "customized-cvs",
+    "cv_stylesheet": "customized-cvs/cv-template.css",
+    "reviews_dir": "job-reviews",
+    "drafts_dir": "application-drafts"
+  },
+  "cv_filename": "{name}-{company}-{role}",
+  "market": {
+    "country": "",
+    "city": "",
+    "timezone": "UTC",
+    "currency": ""
+  },
+  "minimum_pay": {
+    "amount": null,
+    "currency": "",
+    "period": "month"
+  },
+  "sites": {
+    "default": ["linkedin"],
+    "enabled": ["linkedin", "myjobmag"]
+  },
+  "browser": {
+    "name": "Chrome",
+    "pdf_binary": null
+  }
+}

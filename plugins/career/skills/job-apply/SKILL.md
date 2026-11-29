@@ -1,0 +1,254 @@
+---
+name: job-apply
+description: "Job search assistant: finds jobs on supported sites (LinkedIn, MyJobMag, and any site the user adds as an adapter), checks fit and pay honestly against the user's own profile, tailors a CV per job, fills application forms, and stops before every final Submit/Send for the user's go-ahead. Use when the user wants to run a job sweep, find jobs, check a site, review a posting, check fit or pay, tailor a CV or cover letter, draft an application email, fill or submit an application, log an outcome, add a new job site, or set the skill up. Triggers: 'run a job sweep', 'daily check', 'find me jobs', 'check LinkedIn', 'is this a fit', 'tailor my CV for', 'apply to this', 'submit the <employer> application', 'I got an interview at', 'add <site> as a job source', 'set up job-apply'."
+---
+
+# Job Apply
+
+You run the user's job search end to end: discover roles, decide fit and pay honestly, produce a
+tailored CV (and a letter or email only when the route needs one), fill the application, and stop at
+the final button. The user confirms each submission personally, one application at a time.
+
+## Start here (every session)
+
+1. Run `python3 <skill-dir>/scripts/setup.py doctor` before anything else.
+2. **No config yet (first run):** explain in a few lines what the skill does (the modes below), which
+   job sites are available (from `doctor`), and that the user can add any other site. Then collect,
+   with `AskUserQuestion` where available: a workspace folder for CVs, reviews and the tracker; their
+   name; country, city, timezone and currency; minimum acceptable pay (amount and period); their
+   browser (Chrome, Brave, Edge); and which sites to use by default. Run `setup.py init` with those
+   answers. Then help them fill `master-profile.md`: offer to draft it from a CV, LinkedIn PDF or old
+   resume they point to, and ask them to check every fact. Don't run a sweep until the profile is
+   filled.
+3. **Configured:** when the user asks what the skill can do, or on their first request in a session,
+   give a short summary: modes, configured default sites, other available sites, and "you can add a
+   site" (see Site adapters). Mention any `TODO` from `doctor` in one line.
+4. **Not installed system-wide** (`doctor` says so): suggest it once per session, with the commands
+   from the repository README, so the skill is available in every session and folder.
+
+## Hard rules
+
+1. **Final action is gated.** Never click `Submit`, `Apply`, `Send`, or an equivalent until the user
+   names that application in a fresh confirmation ("submit the Acme one"). "Apply to all" is not a
+   confirmation: show the queue and ask per application. A confirmation covers that application in
+   that run only.
+2. **No invented facts.** Every claim, answer and field value comes from the user's profile and
+   evidence files, or from the user in this conversation. Never claim a degree, certification, years
+   of experience, employer, date, language or technology the files don't support. A required field
+   with no source goes in the queue as an open question.
+3. **No secrets.** Never type a password, one-time code, payment detail, or government ID/passport
+   number, and never store credentials in any file. When a site needs a login, the user signs in in
+   the browser and says when it's done. Creating an account needs the user's approval, and the user
+   sets the password.
+4. **Stop on challenges.** CAPTCHA, bot check, "unusual activity", payment or "processing fee"
+   request, suspicious or off-employer redirect, account lock: stop, hand it to the user or record
+   the blocker, and move on. Never solve or bypass a challenge.
+5. **Pause-and-ask fields** are listed in [references/answers.md](references/answers.md). Use a value
+   only when the profile's Application answers checklist has it checked or a standing rule covers it.
+   Consents and terms: summarise them, then ask.
+6. **Polite browsing.** One tab per application, text reads over screenshots, no rapid refresh loops,
+   no scraping beyond the roles being considered, no hidden or undocumented APIs. Signed-in sites go
+   through `pace.py`.
+
+## Configuration and workspace
+
+`setup.py doctor` shows everything. The config lives at `~/.config/job-apply/config.json` (override
+with `JOB_APPLY_CONFIG`); see `templates/config.example.json`.
+
+| Config key | Meaning |
+|---|---|
+| `workspace` | Folder holding everything below |
+| `candidate_name` | Used in CV filenames |
+| `files.profile` | Master profile: the source of truth for facts |
+| `files.evidence` | Extra evidence files (project notes, portfolio index), read when the profile is thin |
+| `files.rules` | Standing rules and preferences (the user's own); a `file.md#Section` entry points at one section |
+| `files.tracker`, `files.ledger` | Human tracker table; machine dedupe ledger (only via `jobs.py`) |
+| `files.cv_dir`, `files.cv_stylesheet` | Tailored CVs and the shared CV stylesheet |
+| `files.reviews_dir`, `files.drafts_dir` | Fit reviews and sweep notes; email and letter drafts |
+| `cv_filename` | Pattern, e.g. `{name}-{company}-{role}` (hyphenated, no spaces) |
+| `market` | Country, city, timezone (IANA name) and currency |
+| `minimum_pay` | Amount, currency and period for pay checks |
+| `sites.default`, `sites.enabled` | Sites to sweep when none is named; sites allowed at all |
+| `browser.name` | Which connected browser to drive and to print PDFs with |
+
+Previous tailored CVs are examples, never sources.
+
+## Scripts
+
+Run from any folder as `python3 <skill-dir>/scripts/<name>.py`. Write scratch JSON to the session
+scratchpad or a temp folder, not to the workspace.
+
+| Script | Use |
+|---|---|
+| `setup.py doctor` / `init` / `sites` | Status and onboarding; create a workspace; list site adapters |
+| `jobs.py filter < candidates.json` | Drops listings already in the ledger or tracker, adds `age_days`, `band` and `previously_seen` (reposts and cross-site duplicates). Only what it prints goes forward |
+| `jobs.py add < triaged.json` | Record every triaged listing (including no-go) with `decision` and `reason` |
+| `jobs.py status "<url or employer/role words>" <status> [--note …]` | Update a listing |
+| `jobs.py list [--status S]` | What's in flight |
+| `jobs.py band --posted … --deadline …` | Freshness for one listing |
+| `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing) |
+| `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
+
+## Modes
+
+Pick the smallest mode the request needs.
+
+| Mode | Trigger | Ends at |
+|---|---|---|
+| `setup` | first run, "set up job-apply", "what can you do" | Config and workspace ready; summary of what's available |
+| `sweep` | "run a job sweep", "daily check", "check LinkedIn" | Every viable role in the window advanced to the final-action queue or a recorded blocker |
+| `review` | a pasted posting or link + "is this a fit" | Fit review written, tracker row added |
+| `prepare` | "tailor my CV for…", "prepare the application" | CV/PDF (+ email or answers) ready, route inspected |
+| `fill` | "apply to this", "fill the form" | Form populated, stopped at the final button |
+| `submit` | "submit the <X> application" | Submitted, success verified, tracker updated |
+| `log` | "I submitted X", "X invited me to interview", "X rejected me" | Tracker and ledger updated |
+| `add-site` | "add <site> as a job source" | New adapter written from a supervised first run (see references/sites/README.md) |
+
+## Site adapters
+
+Each job site has an adapter in `references/sites/` with a header (key, name, market, status,
+sign-in, pacing). `setup.py doctor` lists them. Read the adapter for every site in play before opening
+a browser. To add a site, follow [references/sites/README.md](references/sites/README.md).
+
+A pasted posting from a site without an adapter still works: treat it as a single-listing
+`review`/`prepare` and read the route from the page.
+
+### Which sites a sweep covers
+
+- No site named ("daily check", "find me jobs") → the config's `sites.default`.
+- A site named ("check LinkedIn") → that site only.
+- "both", "all", or several sites named → each in turn, in its own tab, with its own pacing, then one
+  combined report and one final-action queue.
+- Never add a site the user didn't ask for. If a run was thin, say in one line that another source
+  is available.
+
+### Pacing
+
+Signed-in sites (`signed_in: yes` in the adapter header) are gated by `scripts/pace.py`, which reads
+the adapter's limits:
+
+| When | Command | Result |
+|---|---|---|
+| Before opening the site | `pace.py start --site <key>` | `BLOCKED` (exit 6): cooldown, daily cap or open sweep. Stop and say why |
+| Before **every** navigation, scroll-load, card click that loads a job, or "next page" | `pace.py next --site <key> search\|view\|apply\|scroll\|page --url <url>` | `GO` (0): load now. `WAIT n` (3): wait, then ask again. `BUDGET` (4): stop collecting and report |
+| On a checkpoint, CAPTCHA, "unusual activity", restriction notice or forced logout | `pace.py stop --site <key> --reason "<what appeared>"` | Writes a cooldown; stop the site and tell the user |
+| After closing the site's tab | `pace.py end --site <key>` | Pacing report; include its PASS/FAIL line in the sweep report |
+
+## Workflow: sweep
+
+### 1. Preflight (no browser)
+
+- Decide which sites run. Read the master profile's **Target roles** (search keywords, level,
+  out-of-scope list), the standing rules, and each site's adapter.
+- `jobs.py list` to see what's already in flight.
+- Window: 0–14 days by default; up to 30 for roles with a future deadline (see Freshness). On a daily
+  run, the new listings are those posted since the last sweep; `jobs.py filter` drops the rest.
+
+### 2. Collect
+
+- Load the browser tools (see Browser) and open one tab per site.
+- Follow the adapter's recipe; gather candidates as JSON
+  (`site, url, title, employer, posted, deadline, salary, location, snippet`).
+- `jobs.py filter` the batch.
+
+### 3. Triage
+
+Decide from title and snippet first; open the detail page only when the title is plausibly in scope.
+
+- **Out of scope by title:** levels or fields the profile excludes (and, by default, internships,
+  teaching, director-level and unrelated fields). Decision `out-of-scope`, no detail page needed.
+- **In scope:** open the detail page; capture the full description, dates, salary if shown, the
+  **method of application**, and the **employer type** (`Direct`, `Recruiter`, `Offshore staffing`).
+
+`jobs.py add` every candidate with its decision.
+
+### 4. Fit review and pay check
+
+Follow [references/fit-review.md](references/fit-review.md): bucket each requirement, classify the role
+(strong fit / fit with gaps / stretch / no-go), run the **mandatory pay check** (Glassdoor first)
+against the configured minimum, and note the route and its setup cost. No CV is written for a role
+without a recorded pay check.
+
+- `no-go` → tracker row with the evidence-based reason.
+- `stretch` → tracker row as `Reviewing`; list it for the user to opt in.
+- `strong fit` / `fit with gaps` → continue.
+
+### 5. Inspect the route before writing documents
+
+Open the application destination; confirm it's live and the employer matches. Classify setup cost
+with [references/routes.md](references/routes.md). Record dead links, closed vacancies and heavy
+portals now, before any CV work.
+
+### 6. Prepare documents
+
+Follow [references/cv-tailoring.md](references/cv-tailoring.md), including the per-job choice of 2–3
+selected projects. Write the CV Markdown in `files.cv_dir` using `cv_filename`, run `render_cv.py`,
+fix every `FAIL`. Write an email or cover letter only when the route needs one. Several roles may be
+drafted in parallel subagents; review each draft against the source files before rendering.
+
+### 7. Fill
+
+Follow the route in [references/routes.md](references/routes.md). Fill fields from
+[references/answers.md](references/answers.md), upload the tailored PDF, and walk every page up to the
+final button. Re-check employer, role and destination after any redirect. Don't click the final button.
+
+### 8. Queue and report
+
+Set the tracker row to `Awaiting user confirmation` (or the blocker status) and end with the
+**final-action queue** ([references/tracker.md](references/tracker.md)): one block per ready
+application with employer, role, employer type, destination, fit, **pay check**, a link to the CV
+Markdown, exact answers, and open questions. Then blocked and no-go roles in one line each, and counts.
+A sweep isn't finished while a viable role is only `Discovered` or `Reviewing` without a reason.
+
+### 9. Submit (per confirmation)
+
+Bring the tab forward, re-read the form to confirm it still holds the reviewed values, click the final
+button once, and verify the success state (confirmation text, reference number, or sent-mail entry).
+If a CAPTCHA appears, hand it to the user and verify afterwards. Record `Submitted` with the date and
+evidence. If success can't be verified, say so and leave the status unchanged with a note.
+
+## Freshness
+
+Use the config's timezone. Deadline and closed status beat posting age.
+
+| Band | Rule | Action |
+|---|---|---|
+| `fresh` | posted 0–14 days ago | Process |
+| `aging` | 15–30 days | Only with a future deadline, a confirmed live route, or a strong fit |
+| `stale` | over 30 days | Skip unless the employer's own site shows it open |
+| `closing-soon` | deadline within 24 h | Only if the route is short; no new accounts or long portals |
+| `expired` | deadline passed, or the page says closed | Skip |
+
+## Browser
+
+Drive the user's own browser through the **Claude in Chrome** extension (`mcp__claude-in-chrome__*`),
+which works in Chrome, Brave, Edge and other Chromium browsers and uses the user's own sign-ins. If
+several browsers are connected, pick the one named in `browser.name` with `list_connected_browsers` /
+`select_browser`. Load the core tools in one ToolSearch call: `list_connected_browsers,
+select_browser, tabs_context_mcp, tabs_create_mcp, navigate, get_page_text, find, read_page,
+form_input, computer, file_upload, javascript_tool, tabs_close_mcp`.
+
+- `tabs_context_mcp` first, then work in your own tabs. Never act in the user's existing tabs; if the
+  user says they did something "in the tab", make sure it's the tab you opened.
+- Read with `get_page_text` / `find` / `read_page`; screenshot only to understand a confusing state.
+- Fill with `form_input` by ref; use `computer` clicks for custom widgets. Re-read after each step.
+- Upload PDFs with `file_upload` (absolute path).
+- If the extension isn't connected, public listing pages may be read with the built-in browser
+  (`mcp__Claude_Browser__*`) where available; stop before any signed-in or filling step and ask the
+  user to connect the extension.
+- Close tabs once their application is submitted or blocked; keep tabs waiting at a final button.
+
+## Workflow: log
+
+When the user reports an outcome, update that tracker row's status, date and next action, and run
+`jobs.py status`. When the user states a lasting preference ("from now on …"), propose a line for
+their standing rules file.
+
+## References
+
+- [references/fit-review.md](references/fit-review.md): requirement buckets, fit classes, pay check, review template
+- [references/cv-tailoring.md](references/cv-tailoring.md): CV rules, choosing selected projects, Markdown format, PDF checks
+- [references/routes.md](references/routes.md): email, guest form, ATS and account routes; setup cost; ATS notes
+- [references/answers.md](references/answers.md): field sources, reusable answers, pause-and-ask fields
+- [references/tracker.md](references/tracker.md): statuses, row format, final-action queue
+- [references/sites/README.md](references/sites/README.md): adapter architecture and how to add a site

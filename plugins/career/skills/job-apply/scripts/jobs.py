@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common
+
+CFG = common.load_config()
+MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def ledger_path():
+    return common.ws_file(CFG, "ledger")
+
+
+def tracker_path():
+    return common.ws_file(CFG, "tracker")
+
+
+def today():
+    return common.today(CFG)
+
+
+def load():
+    p = ledger_path()
+    if p.exists():
+        return json.loads(p.read_text())
+    return {"items": []}
+
+
+def save(data):
+    p = ledger_path()
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    tmp.replace(p)
+
+
+def norm_url(url):
+    if not url:
+        return ""
+    u = url.strip().lower()
+    u = re.sub(r"^https?://", "", u)
+    u = re.sub(r"^www\.", "", u)
+    u = u.split("#")[0].split("?")[0].rstrip("/")
+    return u
+
+
+def norm_text(s):
+    s = (s or "").lower()
+    s = re.sub(r"\(.*?\)", " ", s)
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    stop = {"the", "ltd", "limited", "plc", "inc", "co", "llc", "gmbh", "sa"} | set((CFG["market"].get("country") or "").lower().split())
+    return " ".join(w for w in s.split() if w not in stop)
+
+
+def role_key(employer, title):
+    if not employer or not title:
+        return ""
+    return norm_text(employer) + "|" + norm_text(title)
+
+
+def parse_date(value, ref=None):
+    if not value:
+        return None
+    ref = ref or today()
+    s = str(value).strip()
+    try:
+        return dt.date.fromisoformat(s[:10])
+    except ValueError:
+        pass
+    m = re.search(r"([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})", s)
+    if m and m.group(1)[:3].lower() in MONTHS:
+        return dt.date(int(m.group(3)), MONTHS[m.group(1)[:3].lower()], int(m.group(2)))
+    low = s.lower()
+    if re.search(r"\b(just now|today|moments? ago)\b", low):
+        return ref
+    if "yesterday" in low:
+        return ref - dt.timedelta(days=1)
+    m = re.search(r"(\d+)(\+?)\s*(minute|min|hour|hr|day|week|wk|month|mo)s?\b.*ago", low)
+    if m:
+        n, unit = int(m.group(1)) + (1 if m.group(2) else 0), m.group(3)
+        days = {"minute": 0, "min": 0, "hour": 0, "hr": 0, "day": n, "week": 7 * n, "wk": 7 * n,
+                "month": 30 * n, "mo": 30 * n}[unit]
+        return ref - dt.timedelta(days=days)
+    m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,})\.?,?\s*(\d{4})?", s)
+    if m and m.group(2)[:3].lower() in MONTHS:
+        year = int(m.group(3)) if m.group(3) else ref.year
+        d = dt.date(year, MONTHS[m.group(2)[:3].lower()], int(m.group(1)))
+        if not m.group(3) and d > ref:
+            d = d.replace(year=year - 1)
+        return d
+    return None
+
+
+def band(posted, deadline, closed=False):
+    t = today()
+    p = parse_date(posted)
+    d = parse_date(deadline)
+    age = (t - p).days if p else None
+    if closed or (d and d < t):
+        return age, "expired"
+    if d and (d - t).days <= 1:
+        return age, "closing-soon"
+    if age is None:
+        return None, "unknown-age"
+    if age <= 14:
+        return age, "fresh"
+    if age <= 30:
+        return age, "aging"
+    return age, "stale"
+
+
+def tracker_index():
+    p = tracker_path()
+    urls, keys = {}, {}
+    if not p.exists():
+        return urls, keys
+    header = None
+    for line in p.read_text().splitlines():
+        if not line.startswith("|") or line.startswith("|---"):
+            if not line.startswith("|"):
+                header = None
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells[0] in ("Employer", "Portal"):
+            header = cells if cells[0] == "Employer" else None
+            continue
+        if not header or len(cells) < 3:
+            continue
+        col = dict(zip(header, cells))
+        entry = {"source": "tracker", "employer": col.get("Employer"), "title": col.get("Role"),
+                 "status": col.get("Status"), "employer_type": col.get("Employer type")}
+        for u in re.findall(r"\((https?://[^)\s]+)\)", line):
+            urls[norm_url(u)] = entry
+        k = role_key(col.get("Employer"), col.get("Role"))
+        if k:
+            keys[k] = entry
+    return urls, keys
+
+
+def ledger_index(data):
+    urls, keys = {}, {}
+    for it in data["items"]:
+        if it.get("url_key"):
+            urls[it["url_key"]] = it
+        if it.get("role_key"):
+            keys[it["role_key"]] = it
+    return urls, keys
+
+
+def read_stdin_list():
+    raw = sys.stdin.read().strip()
+    if not raw:
+        return []
+    data = json.loads(raw)
+    return data if isinstance(data, list) else [data]
+
+
+def split_title(c):
+    if c.get("employer") or not c.get("title"):
+        return c
+    t = c["title"]
+    if " at " in t:
+        role, emp = t.rsplit(" at ", 1)
+        c["title"], c["employer"] = role.strip(), emp.strip()
+    return c
+
+
+def fuzzy_role(c, keys):
+    title = norm_text(c.get("title"))
+    emp = set(norm_text(c.get("employer")).split())
+    if not title or not emp:
+        return None
+    for k, entry in keys.items():
+        ke, kt = k.split("|", 1)
+        ks = set(ke.split())
+        if kt == title and ks and (ks <= emp or emp <= ks):
+            return entry
+    return None
+
+
+def cmd_filter(args):
+    data = load()
+    l_urls, l_keys = ledger_index(data)
+    t_urls, t_keys = tracker_index()
+    out, seen_batch = [], set()
+    dropped = {"ledger": 0, "tracker": 0, "batch": 0, "expired": 0}
+    for c in read_stdin_list():
+        c = split_title(c)
+        uk = norm_url(c.get("url"))
+        rk = role_key(c.get("employer"), c.get("title"))
+        if uk in seen_batch or (rk and rk in seen_batch):
+            dropped["batch"] += 1
+            continue
+        seen_batch.update(k for k in (uk, rk) if k)
+        if uk and uk in t_urls:
+            dropped["tracker"] += 1
+            continue
+        if uk and uk in l_urls:
+            dropped["ledger"] += 1
+            continue
+        prev = t_keys.get(rk) or l_keys.get(rk) or fuzzy_role(c, t_keys) or fuzzy_role(c, l_keys)
+        if prev:
+            c["previously_seen"] = {k: prev.get(k) for k in ("source", "url", "status", "decision", "first_seen") if prev.get(k)}
+            c["previously_seen"].setdefault("source", "ledger")
+        c["age_days"], c["band"] = band(c.get("posted"), c.get("deadline"), c.get("closed", False))
+        if c["band"] == "expired" and not args.keep_expired:
+            dropped["expired"] += 1
+            continue
+        out.append(c)
+    json.dump(out, sys.stdout, indent=2, ensure_ascii=False)
+    sys.stdout.write("\n")
+    bands = {}
+    for c in out:
+        bands[c["band"]] = bands.get(c["band"], 0) + 1
+    print(f"new: {len(out)} {bands} · dropped: {dropped}", file=sys.stderr)
+
+
+def cmd_add(args):
+    data = load()
+    l_urls, l_keys = ledger_index(data)
+    added = updated = 0
+    stamp = today().isoformat()
+    for c in read_stdin_list():
+        c = split_title(c)
+        if not c.get("decision"):
+            print(f"skipped (no decision): {c.get('title')}", file=sys.stderr)
+            continue
+        uk = norm_url(c.get("url"))
+        rk = role_key(c.get("employer"), c.get("title"))
+        existing = l_urls.get(uk) if uk else None
+        rec = {
+            "site": c.get("site"),
+            "url": c.get("url"),
+            "title": c.get("title"),
+            "employer": c.get("employer"),
+            "posted": c.get("posted"),
+            "deadline": c.get("deadline"),
+            "decision": c["decision"],
+            "reason": c.get("reason"),
+            "status": c.get("status") or c["decision"],
+            "url_key": uk,
+            "role_key": rk,
+        }
+        if existing:
+            existing.update({k: v for k, v in rec.items() if v is not None})
+            existing["updated"] = stamp
+            updated += 1
+        else:
+            rec["first_seen"] = stamp
+            rec["updated"] = stamp
+            data["items"].append(rec)
+            if uk:
+                l_urls[uk] = rec
+            if rk:
+                l_keys[rk] = rec
+            added += 1
+    save(data)
+    print(f"added {added}, updated {updated} · ledger: {ledger_path()}")
+
+
+def find(data, ref):
+    r = ref.strip()
+    uk = norm_url(r)
+    for it in data["items"]:
+        if uk and it.get("url_key") == uk:
+            return [it]
+    words = norm_text(r).split()
+    hits = [it for it in data["items"]
+            if all(w in norm_text(f"{it.get('employer')} {it.get('title')}") for w in words)]
+    return hits
+
+
+def cmd_status(args):
+    data = load()
+    hits = find(data, args.ref)
+    if len(hits) != 1:
+        print(f"{len(hits)} matches for '{args.ref}'", file=sys.stderr)
+        for h in hits[:10]:
+            print(f"  {h.get('employer')} — {h.get('title')} ({h.get('url')})", file=sys.stderr)
+        sys.exit(2)
+    it = hits[0]
+    it["status"] = args.status
+    it["updated"] = today().isoformat()
+    if args.note:
+        it["note"] = args.note
+    save(data)
+    print(f"{it.get('employer')} — {it.get('title')}: {args.status}")
+
+
+def cmd_list(args):
+    data = load()
+    rows = [it for it in data["items"] if not args.status or it.get("status") == args.status]
+    if not args.all and not args.status:
+        rows = [it for it in rows if it.get("decision") not in ("no-go", "out-of-scope", "expired", "stale")]
+    for it in sorted(rows, key=lambda x: x.get("updated", ""), reverse=True):
+        print(f"{it.get('updated', ''):10}  {it.get('status', ''):26}  {it.get('employer')} — {it.get('title')}  {it.get('url') or ''}")
+    print(f"{len(rows)} shown of {len(data['items'])} in ledger", file=sys.stderr)
+
+
+def cmd_band(args):
+    age, b = band(args.posted, args.deadline)
+    print(json.dumps({"today": today().isoformat(), "age_days": age, "band": b}))
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="jobs.py", description="Job listing ledger: dedupe and freshness.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    f = sub.add_parser("filter", help="stdin candidates JSON -> new candidates with age_days and band")
+    f.add_argument("--keep-expired", action="store_true")
+    f.set_defaults(fn=cmd_filter)
+    a = sub.add_parser("add", help="stdin triaged JSON (each with decision) -> ledger")
+    a.set_defaults(fn=cmd_add)
+    s = sub.add_parser("status", help="set a listing's status")
+    s.add_argument("ref")
+    s.add_argument("status")
+    s.add_argument("--note")
+    s.set_defaults(fn=cmd_status)
+    l = sub.add_parser("list", help="listings in flight")
+    l.add_argument("--status")
+    l.add_argument("--all", action="store_true")
+    l.set_defaults(fn=cmd_list)
+    b = sub.add_parser("band", help="freshness band for one listing")
+    b.add_argument("--posted")
+    b.add_argument("--deadline")
+    b.set_defaults(fn=cmd_band)
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()
