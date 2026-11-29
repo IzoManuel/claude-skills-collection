@@ -70,8 +70,10 @@ not be available elsewhere; the skill will suggest a system-wide install when it
 
 - Claude Code (desktop app Code tab, CLI, or IDE extension).
 - Python 3.9 or newer.
-- Skill-specific needs are listed in each skill's README (for `job-apply`: the Claude in Chrome
-  extension in a Chromium browser, and optionally poppler-utils for PDF checks).
+- Skill-specific needs are listed in each skill's README. For `job-apply`: the **Claude in Chrome
+  extension installed and signed in** in the browser you choose (Chrome, Brave, Edge), connected to
+  Claude Code, and you **signed in to LinkedIn** (and your webmail) in that same browser. Optional:
+  poppler-utils for PDF checks.
 
 ## Privacy
 

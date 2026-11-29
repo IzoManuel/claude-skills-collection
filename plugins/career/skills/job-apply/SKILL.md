@@ -27,6 +27,13 @@ the final button. The user confirms each submission personally, one application 
    site" (see Site adapters). Mention any `TODO` from `doctor` in one line.
 4. **Not installed system-wide** (`doctor` says so): suggest it once per session, with the commands
    from the repository README, so the skill is available in every session and folder.
+5. **Browser check** (before any browser work, and during first-run setup): load the Claude in Chrome
+   tools and call `list_connected_browsers`. If none is connected, explain the setup in a few lines:
+   install the Claude in Chrome extension in their chosen browser (Chrome, Brave, Edge), sign in to
+   the extension with their Claude account, connect it to Claude Code, and sign in to LinkedIn (and
+   their webmail) in that same browser. If several are connected, select the one in `browser.name`.
+   Before sweeping any site whose adapter says `signed_in: yes`, check the user is signed in there; if
+   not, ask them to sign in in the open tab and wait.
 
 ## Hard rules
 

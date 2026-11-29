@@ -36,11 +36,37 @@ you're comfortable with that.
 ## Requirements
 
 - Claude Code, with this skill installed (system-wide recommended; see the repository README).
-- The **Claude in Chrome** extension in a Chromium browser (Chrome, Brave, Edge), connected to
-  Claude Code and signed in to the sites you use.
+- The **Claude in Chrome** browser extension, installed and signed in, in the browser you choose
+  (see Browser setup below).
+- Signed in, in that same browser, to the sites that need an account (LinkedIn, your webmail).
 - Python 3.9+ (standard library only).
 - A Chromium browser installed locally for PDF rendering (the same one is fine).
 - Optional: `poppler-utils` (`pdfinfo`, `pdftotext`) for page-count and header checks on PDFs.
+
+## Browser setup (do this first)
+
+The skill works in **your own browser**, through Anthropic's Claude in Chrome extension, so it can use
+the sites you're already signed in to. It never types your passwords.
+
+1. **Pick one browser** for job hunting: Google Chrome, Brave, Microsoft Edge or another
+   Chromium-based browser. Use the same one every time.
+2. **Install the Claude in Chrome extension** in that browser from the Chrome Web Store (Brave and
+   Edge can install Chrome Web Store extensions too).
+3. **Sign in to the extension** with the same Claude account you use for Claude Code.
+4. **Connect it to Claude Code** and check it shows as connected (in Claude Code, ask "which browsers
+   are connected?"). If several browsers are connected, put the one you chose in the config
+   (`browser.name`) so the skill always picks it.
+5. **Sign in to the sites that need an account, in that same browser:**
+   - **LinkedIn**: required. Signed-out visitors see a "Sign in to view more jobs" wall and can't use
+     Easy Apply.
+   - **Your webmail** (Gmail, Outlook, …): needed for jobs that ask you to apply by email; the skill
+     prepares the email as a draft there.
+   - **Employer portals** (Workday, SuccessFactors and similar): sign in when the skill asks; it
+     pauses and waits for you.
+   - Public job boards such as MyJobMag don't need an account.
+
+If the extension isn't connected, the skill can still read public job listings, but it stops before
+anything that needs your accounts and asks you to connect it.
 
 ## First run
 

@@ -160,6 +160,14 @@ def cmd_doctor(a):
     if scope != "system-wide":
         print("  Suggest installing system-wide so the skill works in every session (see the repo README).")
     print()
+    print("Browser (Claude checks this with the extension; this script cannot)")
+    name = cfg["browser"].get("name") or "your chosen browser"
+    print(f"  - Claude in Chrome extension installed and signed in, in {name}, and connected to Claude Code")
+    signed = [s["name"] for s in common.site_adapters()
+              if s.get("signed_in", "").lower() in ("yes", "true") and (not enabled or s["key"] in enabled)]
+    if signed:
+        print(f"  - Signed in, in {name}, to: {', '.join(signed)} (and your webmail for email applications)")
+    print()
     print("Tools")
     check("python", sys.version_info >= (3, 9), platform.python_version())
     sys.path.insert(0, str(common.SKILL_DIR / "scripts"))
