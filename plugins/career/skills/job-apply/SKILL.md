@@ -13,7 +13,9 @@ the final button. The user confirms each submission personally, one application 
 
 1. Run `python3 <skill-dir>/scripts/setup.py doctor` before anything else.
 2. **No config yet (first run):** explain in a few lines what the skill does (the modes below), which
-   job sites are available (from `doctor`), and that the user can add any other site. Then collect,
+   job sites are available (from `doctor`), and that the user can add any other site. Mention once
+   that the Claude desktop app (Code tab) is the recommended place to run it (they can watch the
+   browser and open CV links directly); the terminal works the same. Then collect,
    with `AskUserQuestion` where available: a workspace folder for CVs, reviews and the tracker; their
    name; country, city, timezone and currency; minimum acceptable pay (amount and period); their
    browser (Chrome, Brave, Edge); and which sites to use by default. Run `setup.py init` with those

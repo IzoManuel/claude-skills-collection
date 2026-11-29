@@ -11,21 +11,26 @@ submitting, paying) so you stay in control.
 
 More skills will be added over time. See [CONTRIBUTING.md](CONTRIBUTING.md) to add your own.
 
+## Where to run it
+
+**Recommended: the Claude desktop app (Code tab).** These skills work alongside your browser and your
+files, and the desktop app makes that easy to follow: you can watch and take over the browser while it
+works, open the generated CVs and reviews straight from the links it gives you, follow its task list,
+and approve each step with a click.
+
+**The terminal works too.** Everything runs the same in the `claude` CLI (and in the IDE extensions);
+you just open the linked files yourself.
+
+The desktop app and the CLI share the same setup (`~/.claude`), so installing once covers both.
+
 ## Install
 
 ### Recommended: system-wide (every session, every folder)
 
 Installing as a plugin at **user scope** makes the skills available in every Claude Code session,
-whatever folder you start it in.
+desktop app or terminal, whatever folder you start it in.
 
-From GitHub, inside Claude Code:
-
-```
-/plugin marketplace add IzoManuel/claude-skills-collection
-/plugin install career@claude-skills-collection
-```
-
-Or from a terminal:
+Run these once in a terminal (they apply to the desktop app as well):
 
 ```bash
 claude plugin marketplace add IzoManuel/claude-skills-collection
@@ -33,6 +38,13 @@ claude plugin marketplace add IzoManuel/claude-skills-collection
 
 ```bash
 claude plugin install career@claude-skills-collection
+```
+
+Or, inside Claude Code in a terminal:
+
+```
+/plugin marketplace add IzoManuel/claude-skills-collection
+/plugin install career@claude-skills-collection
 ```
 
 From a local clone (useful while editing the skills; changes apply in the next session):
@@ -49,7 +61,7 @@ claude plugin marketplace add ~/claude-skills-collection
 claude plugin install career@claude-skills-collection
 ```
 
-Start a new Claude Code session afterwards. Skills from plugins are namespaced: `job-apply` appears
+Start a new session afterwards (in the desktop app, open a new Code session). Skills from plugins are namespaced: `job-apply` appears
 as `/career:job-apply`, and Claude also picks it up from plain requests such as "find me jobs".
 
 ### Alternative: personal skill without the plugin system
@@ -68,7 +80,8 @@ not be available elsewhere; the skill will suggest a system-wide install when it
 
 ## Requirements
 
-- Claude Code (desktop app Code tab, CLI, or IDE extension).
+- Claude Code: the **Claude desktop app (Code tab)** is recommended; the `claude` CLI and IDE
+  extensions also work.
 - Python 3.9 or newer.
 - Skill-specific needs are listed in each skill's README. For `job-apply`: the **Claude in Chrome
   extension installed and signed in** in the browser you choose (Chrome, Brave, Edge), connected to

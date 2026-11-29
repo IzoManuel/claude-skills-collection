@@ -35,7 +35,10 @@ you're comfortable with that.
 
 ## Requirements
 
-- Claude Code, with this skill installed (system-wide recommended; see the repository README).
+- Claude Code, with this skill installed (system-wide recommended; see the repository README). The
+  **Claude desktop app (Code tab)** is the best place to run it: you can watch the browser work, open
+  the CV and review links directly, and approve each step. The `claude` CLI in a terminal works the
+  same way.
 - The **Claude in Chrome** browser extension, installed and signed in, in the browser you choose
   (see Browser setup below).
 - Signed in, in that same browser, to the sites that need an account (LinkedIn, your webmail).
