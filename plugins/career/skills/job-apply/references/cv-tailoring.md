@@ -1,5 +1,27 @@
 # CV tailoring
 
+## The pipeline
+
+1. **Master profile** (see [profile-building.md](profile-building.md)): the only source of facts.
+2. **Fit review** for the job: top requirements, gaps, pay check, selected projects.
+3. **CV Markdown** in `files.cv_dir`, named with `cv_filename` (for example
+   `Alex-Doe-Acme-Backend-Developer.md`), written in the format below and the patterns in
+   [cv-patterns.md](cv-patterns.md).
+4. **Render:** `render_cv.py` turns the Markdown into HTML linked to the workspace stylesheet
+   (`files.cv_stylesheet`), then into a PDF, and checks it.
+5. **Review:** link the `.md` file in the queue so the user can read it; edits go into the Markdown
+   and are re-rendered, never into the HTML or PDF.
+6. **Attach the PDF** to the application. If a form demands a particular file name (for example
+   `firstnamelastname.pdf`), copy the PDF to a scratch folder under that name and upload the copy.
+
+The Markdown is the working copy; the HTML and PDF are build outputs.
+
+## General CV (no specific job)
+
+When the user asks for "a CV" without a job, use the profile's CV structure for the named target role
+family (or ask which family), pick the selected projects that best represent that family, and write
+`<name>-<Role-Family>-General.md` through the same pipeline.
+
 ## Rules
 
 - Short factual summary in the job's vocabulary. No self-ranking ("senior", "mid-level") unless
@@ -15,7 +37,7 @@
 - Education exactly as the master profile records it.
 - Target two pages.
 
-Before rendering, check every bullet against the master profile or contribution index. If you
+Before rendering, check every bullet against the master profile or the evidence files. If you
 can't point to the source line, cut it.
 
 ## Choosing selected projects
@@ -104,6 +126,23 @@ It writes the `.html` and `.pdf` next to the markdown and prints checks:
 
 Fix every FAIL by editing the markdown and re-running. Never hand-edit the HTML: the markdown is the
 working copy.
+
+## Before calling it final
+
+Tighten:
+
+- remove filler and repeated points; keep bullets to one or two lines,
+- no self-ranking labels unless the job asks for them,
+- summary factual, education exact, every claim traceable to the profile.
+
+Sanity check, as a recruiter would:
+
+- Does it read like a real CV, not a keyword list?
+- Is the headline and summary aligned with this job's title and vocabulary?
+- Are the strongest matching experiences and projects near the top?
+- Has anything been overclaimed (years, ownership, seniority, metrics)?
+- Would a recruiter understand the fit in one scan?
+- Do the PDF links work, and is the filename professional?
 
 ## Letters and emails
 

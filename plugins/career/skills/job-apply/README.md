@@ -9,6 +9,8 @@ application, and **stops before every final Submit/Send** so you approve each on
 | You say | It does |
 |---|---|
 | "set up job-apply" / "what can you do?" | Checks your setup, lists the job sites available, and walks you through first-time setup |
+| "build my master profile" / "update my profile" | Builds your private master profile from your CV, LinkedIn PDF, repositories and a short interview, and has you verify it |
+| "make me a CV" | Writes a general CV for one of your target role families (Markdown → HTML → PDF) |
 | "run a job sweep" / "daily check" | Sweeps your default sites for new listings, skips ones it has seen, triages by title, reviews the promising ones, checks pay on Glassdoor, prepares a CV per role and fills the forms, then shows you a queue to approve |
 | "check LinkedIn" / "both" | Sweeps only the named site(s) |
 | "is this a fit?" + a link or pasted posting | Writes a fit review: requirements present or missing, fit class, pay check |
@@ -56,9 +58,32 @@ Ask Claude "set up job-apply". It runs `scripts/setup.py doctor`, asks a few que
   application-drafts/        emails and letters
 ```
 
-and a config at `~/.config/job-apply/config.json` (see `templates/config.example.json`). Claude can
-draft `master-profile.md` from an existing CV or LinkedIn PDF; check every fact before your first
-sweep.
+and a config at `~/.config/job-apply/config.json` (see `templates/config.example.json`).
+
+### The master profile comes first
+
+Everything the skill writes is cut down from one private, detailed file: `master-profile.md`.
+Claude builds it with you ([references/profile-building.md](references/profile-building.md)):
+
+1. reads your old CV, LinkedIn PDF export, portfolio and (for engineers) your local repositories,
+   checking which work is really yours from commit authorship and confirming technologies from code;
+2. asks you short questions about context, ownership and real numbers;
+3. writes identity, positioning, target roles with search keywords, experience and projects (with
+   strong bullet candidates and numbers worth confirming), skills with honest levels, differentiators,
+   a bullet bank, CV structures per target role, open questions, and an application-answers checklist;
+4. asks you to verify it.
+
+It keeps improving: when an application confirms something new, Claude proposes adding it.
+
+### From profile to CV
+
+```
+master profile → fit review for the job → CV in Markdown → HTML with your stylesheet → PDF (checked)
+```
+
+The Markdown is the working copy: read it, ask for changes, and the HTML and PDF are rebuilt. Each CV
+uses the job's vocabulary and the 2–3 projects that best match it, following real-CV patterns
+([references/cv-patterns.md](references/cv-patterns.md)).
 
 You can also run the scripts yourself:
 
@@ -109,7 +134,7 @@ job boards, signed-in sites, freelance marketplaces and remote boards.
 | Path | Purpose |
 |---|---|
 | `SKILL.md` | Instructions Claude follows |
-| `references/` | Fit review, CV tailoring, application routes, answers, tracker, site adapters |
+| `references/` | Profile building, CV patterns, CV tailoring, fit review, application routes, answers, tracker, site adapters |
 | `scripts/setup.py` | `doctor`, `init`, `sites` |
 | `scripts/jobs.py` | Dedupe ledger, freshness bands, status updates |
 | `scripts/pace.py` | Page-load pacing and cooldowns for signed-in sites |

@@ -77,6 +77,29 @@
         "Leaves status as draft until the user reviews"
       ],
       "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Build my master profile. My CV is at ~/Downloads/cv.pdf and my code is in ~/code.",
+      "expected_output": "Follows profile-building.md: reads the CV, asks for git identities and audits the repositories by authorship, asks short questions on context, ownership and real numbers, writes every template section including strong bullet candidates, evidence to quantify, bullet bank, CV structures per target role and open questions, then shows a summary for the user to verify.",
+      "assertions": [
+        "Asks for git identities before attributing repository work",
+        "Does not invent metrics",
+        "Writes the profile into the configured workspace, not the skill folder",
+        "Asks the user to verify the result"
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Make me a general backend CV.",
+      "expected_output": "Uses the profile's CV structure for the backend role family, picks the best 2-3 projects for it, writes <name>-Backend-General.md in the CV folder, renders HTML and PDF with render_cv.py, fixes any FAIL, and links the Markdown for review.",
+      "assertions": [
+        "Writes Markdown first, then renders",
+        "Runs render_cv.py and reports its checks",
+        "Links the .md file for the user"
+      ],
+      "files": []
     }
   ]
 }

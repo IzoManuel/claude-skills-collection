@@ -1,6 +1,6 @@
 ---
 name: job-apply
-description: "Job search assistant: finds jobs on supported sites (LinkedIn, MyJobMag, and any site the user adds as an adapter), checks fit and pay honestly against the user's own profile, tailors a CV per job, fills application forms, and stops before every final Submit/Send for the user's go-ahead. Use when the user wants to run a job sweep, find jobs, check a site, review a posting, check fit or pay, tailor a CV or cover letter, draft an application email, fill or submit an application, log an outcome, add a new job site, or set the skill up. Triggers: 'run a job sweep', 'daily check', 'find me jobs', 'check LinkedIn', 'is this a fit', 'tailor my CV for', 'apply to this', 'submit the <employer> application', 'I got an interview at', 'add <site> as a job source', 'set up job-apply'."
+description: "Job search assistant: builds the user's master career profile from their CV, LinkedIn and repositories, finds jobs on supported sites (LinkedIn, MyJobMag, and any site the user adds as an adapter), checks fit and pay honestly against that profile, writes a tailored CV per job (Markdown → HTML → PDF), fills application forms, and stops before every final Submit/Send for the user's go-ahead. Use when the user wants to build or update their master profile, make a CV, run a job sweep, find jobs, check a site, review a posting, check fit or pay, tailor a CV or cover letter, draft an application email, fill or submit an application, log an outcome, add a new job site, or set the skill up. Triggers: 'build my master profile', 'update my profile', 'make me a CV', 'run a job sweep', 'daily check', 'find me jobs', 'check LinkedIn', 'is this a fit', 'tailor my CV for', 'apply to this', 'submit the <employer> application', 'I got an interview at', 'add <site> as a job source', 'set up job-apply'."
 ---
 
 # Job Apply
@@ -17,9 +17,11 @@ the final button. The user confirms each submission personally, one application 
    with `AskUserQuestion` where available: a workspace folder for CVs, reviews and the tracker; their
    name; country, city, timezone and currency; minimum acceptable pay (amount and period); their
    browser (Chrome, Brave, Edge); and which sites to use by default. Run `setup.py init` with those
-   answers. Then help them fill `master-profile.md`: offer to draft it from a CV, LinkedIn PDF or old
-   resume they point to, and ask them to check every fact. Don't run a sweep until the profile is
-   filled.
+   answers. Then build the **master profile** with them, following
+   [references/profile-building.md](references/profile-building.md): gather their CV, LinkedIn PDF,
+   repositories and portfolio, audit the evidence, interview them on gaps and numbers, write the
+   profile, and have them verify it. Offer a general CV for their main target role once the profile is
+   done. Don't run a sweep until the profile is filled.
 3. **Configured:** when the user asks what the skill can do, or on their first request in a session,
    give a short summary: modes, configured default sites, other available sites, and "you can add a
    site" (see Site adapters). Mention any `TODO` from `doctor` in one line.
@@ -96,6 +98,8 @@ Pick the smallest mode the request needs.
 | Mode | Trigger | Ends at |
 |---|---|---|
 | `setup` | first run, "set up job-apply", "what can you do" | Config and workspace ready; summary of what's available |
+| `profile` | "build my master profile", "update my profile", "add my new job" | Master profile written or updated from verified sources and the user's answers ([references/profile-building.md](references/profile-building.md)) |
+| `cv` | "make me a CV", "make a general backend CV" | A general CV for a target role family through the same Markdown → HTML → PDF pipeline |
 | `sweep` | "run a job sweep", "daily check", "check LinkedIn" | Every viable role in the window advanced to the final-action queue or a recorded blocker |
 | `review` | a pasted posting or link + "is this a fit" | Fit review written, tracker row added |
 | `prepare` | "tailor my CV for…", "prepare the application" | CV/PDF (+ email or answers) ready, route inspected |
@@ -181,10 +185,14 @@ portals now, before any CV work.
 
 ### 6. Prepare documents
 
-Follow [references/cv-tailoring.md](references/cv-tailoring.md), including the per-job choice of 2–3
-selected projects. Write the CV Markdown in `files.cv_dir` using `cv_filename`, run `render_cv.py`,
-fix every `FAIL`. Write an email or cover letter only when the route needs one. Several roles may be
-drafted in parallel subagents; review each draft against the source files before rendering.
+Follow [references/cv-tailoring.md](references/cv-tailoring.md) (the pipeline, the per-job choice of 2–3
+selected projects, and the final checks) and the writing patterns in
+[references/cv-patterns.md](references/cv-patterns.md). If the job needs a fact the profile lacks,
+ask the user, add it to the profile (see profile-building.md), then use it.
+
+Write the CV Markdown in `files.cv_dir` using `cv_filename`, run `render_cv.py`, and fix every `FAIL`.
+Write an email or cover letter only when the route needs one. Several roles may be drafted in
+parallel subagents; review each draft against the source files before rendering.
 
 ### 7. Fill
 
@@ -238,6 +246,13 @@ form_input, computer, file_upload, javascript_tool, tabs_close_mcp`.
   user to connect the extension.
 - Close tabs once their application is submitted or blocked; keep tabs waiting at a final button.
 
+## Keeping the profile current
+
+The profile improves with every application. When a run confirms something new (a technology verified
+in the user's repository, a metric the user states, a new role or project, a better bullet), propose
+the exact addition to the master profile and write it once the user agrees. Note the change in the
+"Last evidence review" line.
+
 ## Workflow: log
 
 When the user reports an outcome, update that tracker row's status, date and next action, and run
@@ -247,7 +262,9 @@ their standing rules file.
 ## References
 
 - [references/fit-review.md](references/fit-review.md): requirement buckets, fit classes, pay check, review template
-- [references/cv-tailoring.md](references/cv-tailoring.md): CV rules, choosing selected projects, Markdown format, PDF checks
+- [references/profile-building.md](references/profile-building.md): building and maintaining the master profile (sources, repo evidence audit, interview, verification)
+- [references/cv-patterns.md](references/cv-patterns.md): what strong CVs do, bullet shapes and checklist
+- [references/cv-tailoring.md](references/cv-tailoring.md): the Markdown → HTML → PDF pipeline, general CVs, choosing selected projects, final checks
 - [references/routes.md](references/routes.md): email, guest form, ATS and account routes; setup cost; ATS notes
 - [references/answers.md](references/answers.md): field sources, reusable answers, pause-and-ask fields
 - [references/tracker.md](references/tracker.md): statuses, row format, final-action queue

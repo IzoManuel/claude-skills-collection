@@ -102,7 +102,13 @@ def profile_status(path):
         return False, "missing"
     text = path.read_text()
     if "<Your Name>" in text or "TEMPLATE" in text[:400]:
-        return False, "still the template; fill it in"
+        return False, "still the template; build it (say 'build my master profile')"
+    heads = [l.lower() for l in text.splitlines() if l.startswith("## ")]
+    needed = {"target roles": ("target role",), "experience": ("experience",), "projects": ("project",),
+              "skills": ("skill",), "application answers": ("application answers", "application facts")}
+    missing = [k for k, keys in needed.items() if not any(any(x in h for x in keys) for h in heads)]
+    if missing:
+        return False, f"{path.name} lacks sections: {', '.join(missing)}"
     return True, str(path)
 
 
