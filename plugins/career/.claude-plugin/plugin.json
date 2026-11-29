@@ -3,7 +3,7 @@
   "version": "1.1.1",
   "description": "Job search: sweep job sites, check fit and pay, tailor CVs per job, and fill applications up to a confirmed submit.",
   "author": {
-    "name": "claude-personal-skills contributors"
+    "name": "claude-skills-collection contributors"
   },
   "keywords": ["jobs", "job-search", "cv", "resume", "applications", "linkedin"]
 }

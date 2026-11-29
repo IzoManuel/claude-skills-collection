@@ -1,4 +1,4 @@
-# claude-personal-skills
+# claude-skills-collection
 
 Practical [Claude Code](https://claude.com/claude-code) skills for the personal side of life:
 tasks you'd otherwise do by hand in a browser and a pile of documents. Each skill keeps your data on
@@ -21,32 +21,32 @@ whatever folder you start it in.
 From GitHub, inside Claude Code:
 
 ```
-/plugin marketplace add IzoManuel/claude-personal-skills
-/plugin install career@claude-personal-skills
+/plugin marketplace add IzoManuel/claude-skills-collection
+/plugin install career@claude-skills-collection
 ```
 
 Or from a terminal:
 
 ```bash
-claude plugin marketplace add IzoManuel/claude-personal-skills
+claude plugin marketplace add IzoManuel/claude-skills-collection
 ```
 
 ```bash
-claude plugin install career@claude-personal-skills
+claude plugin install career@claude-skills-collection
 ```
 
 From a local clone (useful while editing the skills; changes apply in the next session):
 
 ```bash
-git clone https://github.com/IzoManuel/claude-personal-skills.git ~/claude-personal-skills
+git clone https://github.com/IzoManuel/claude-skills-collection.git ~/claude-skills-collection
 ```
 
 ```bash
-claude plugin marketplace add ~/claude-personal-skills
+claude plugin marketplace add ~/claude-skills-collection
 ```
 
 ```bash
-claude plugin install career@claude-personal-skills
+claude plugin install career@claude-skills-collection
 ```
 
 Start a new Claude Code session afterwards. Skills from plugins are namespaced: `job-apply` appears
@@ -58,7 +58,7 @@ Copy or link a skill folder into your personal skills folder. It is then availab
 `/job-apply`:
 
 ```bash
-mkdir -p ~/.claude/skills && ln -s ~/claude-personal-skills/plugins/career/skills/job-apply ~/.claude/skills/job-apply
+mkdir -p ~/.claude/skills && ln -s ~/claude-skills-collection/plugins/career/skills/job-apply ~/.claude/skills/job-apply
 ```
 
 ### Project only

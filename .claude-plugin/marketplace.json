@@ -1,8 +1,8 @@
 {
-  "name": "claude-personal-skills",
+  "name": "claude-skills-collection",
   "description": "Practical Claude Code skills for personal life admin: job search first, more to come.",
   "owner": {
-    "name": "claude-personal-skills contributors"
+    "name": "claude-skills-collection contributors"
   },
   "plugins": [
     {
