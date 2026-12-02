@@ -47,6 +47,13 @@ submission confirmation cover it.
   country code. Re-uploading a CV later resets degree and skills fields: check every step again.
   Some text fields only register real keystrokes; if a value doesn't stick, type a space and
   backspace, then Tab out.
+- **Workday (candidate account)**: the user creates the account and signs in; email verification
+  may be needed first. Its CV parser can merge one job's text into another's description and append
+  CV sections (projects, links) to the last job: compare every experience against the CV. Edit My
+  Experience in one pass before moving forward: going Back and saving again can silently drop
+  entries that already existed. If that happens, delete all rows and re-add every job as new rows in
+  a single visit, then continue straight to Review and verify there. Skills are a search picker:
+  type, Enter, then click the result label (not its checkbox).
 - **Jobvite** guest forms: a data-consent step comes first (pause-and-ask), then two pages; "Send
   Application" is the final action. The optional salary field is numeric with no currency: leave it
   blank rather than risk the number being read in the wrong currency.
