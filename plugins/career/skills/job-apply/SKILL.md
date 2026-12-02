@@ -233,12 +233,22 @@ Follow the route in [references/routes.md](references/routes.md). Fill fields fr
 [references/answers.md](references/answers.md), upload the tailored PDF, and walk every page up to the
 final button. Re-check employer, role and destination after any redirect. Don't click the final button.
 
+Don't stop the run for steps only the user can do (passwords, account creation, CAPTCHAs, one-time
+codes, facts only they know such as current salary). Fill everything around them, leave the tab ready
+with those fields empty, set the row to the blocker status, and move on to the next
+application. Collect all of these into the single **user checkpoint** in step 8 so the user does one
+short pass instead of being interrupted per application. Suggest the browser's password manager
+("Suggest strong password" / autofill) so sign-ins become one click.
+
 ### 8. Queue and report
 
 Set the tracker row to `Awaiting user confirmation` (or the blocker status) and end with the
 **final-action queue** ([references/tracker.md](references/tracker.md)): one block per ready
 application with employer, role, employer type, destination, fit, **pay check**, a link to the CV
-Markdown, exact answers, and open questions. Then blocked and no-go roles in one line each, and counts.
+Markdown, exact answers, and open questions. Then the **user checkpoint**: one numbered list of every
+step only the user can do, grouped by tab (e.g. "PATH tab: type password twice, tick privacy, Create
+Account"; "BURN: current salary and benefits, then reCAPTCHA"). Then blocked and no-go roles in one line
+each, and counts.
 A sweep isn't finished while a viable role is only `Discovered` or `Reviewing` without a reason.
 
 ### 9. Submit (per confirmation)
