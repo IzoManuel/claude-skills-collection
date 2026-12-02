@@ -95,6 +95,7 @@ scratchpad or a temp folder, not to the workspace.
 |---|---|
 | `setup.py doctor` / `init` / `sites` | Status and onboarding; create a workspace; list site adapters |
 | `sites/<key>.py collect` / `detail` | Site scripts (where an adapter provides one) that read public listings over plain HTTP: far cheaper than the browser. `sites/myjobmag.py` exists |
+| `sites/<key>.js` | In-page helpers for signed-in sites, run with `javascript_tool` after each page load; return compact card and requirement text. `sites/linkedin.js` exists |
 | `jobs.py filter --save new.json --compact < candidates.json` | Drops listings already in the ledger or tracker; adds `age_days`, `band`, `previously_seen` (reposts and cross-site duplicates) and a title `hint` (`in` / `unsure` / `out` from `search.keywords` and `triage` in the config). `--compact` prints one line per listing; the full JSON goes to `--save`. Only what it prints goes forward |
 | `jobs.py add < triaged.json` | Record every triaged listing (including no-go) with `decision` and `reason` |
 | `jobs.py status "<url or employer/role words>" <status> [--note …]` | Update a listing |

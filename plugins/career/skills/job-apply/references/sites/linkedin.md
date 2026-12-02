@@ -67,6 +67,23 @@ No script reads LinkedIn outside the browser: everything happens in the user's s
 
 A search page with no relevant titles ends that query; don't page further.
 
+### Cheap reading with the helper script (confirmed 2026-12-02)
+
+Reading full pages with `get_page_text` costs about 15,000 characters per results page. Instead, after
+each **full page load** (helpers vanish on navigation; card clicks keep them), run the contents of
+`scripts/sites/linkedin.js` once with `javascript_tool`, then:
+
+| Need | Call | Typical size |
+|---|---|---|
+| Result cards | `window.__ja = window.__jaCards(); window.__ja.length + '\n' + window.__ja.slice(0, 900)` then `window.__ja.slice(900, 1800)` … | ~80 chars per card: `index\|title\|company\|location\|posted\|flags` (EA Easy Apply, V viewed, early, P promoted) |
+| Selected job's requirements | click the card, wait ~3 s, then `window.__ja = window.__jaDetail(); window.__ja.slice(0, 950)` and the next slice | ~2,000 chars: header line, `APPLY: EASY_APPLY/EXTERNAL`, requirements section |
+| External apply destination | `window.__jaApplyTarget()` | host and path of the employer's page |
+
+`javascript_tool` cuts results at about 1,000 characters, hence the slices. Turn the card lines into
+candidate JSON (no URL needed; employer + title dedupe catches cross-site duplicates) and run
+`jobs.py filter --compact`. If a detail comes back nearly empty, the panel was still loading: wait and
+call `__jaDetail()` again.
+
 ### Card extraction (confirmed 2026-11-26)
 
 The results page is a two-pane layout: the list (about 20 cards, "N results" at the top) on the left
