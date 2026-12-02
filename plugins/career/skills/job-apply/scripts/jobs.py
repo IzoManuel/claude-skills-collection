@@ -185,6 +185,21 @@ def fuzzy_role(c, keys):
     return None
 
 
+def title_hint(title):
+    t = " " + norm_text(title) + " "
+    tri = CFG.get("triage", {})
+    for pat in tri.get("exclude_title", []):
+        n = norm_text(pat)
+        if n and (" " + n + " " in t or " " + n + "s " in t or " " + n + "es " in t):
+            return "out", pat
+    include = list(tri.get("include_title", [])) + list(CFG.get("search", {}).get("keywords", []))
+    for kw in include:
+        words = norm_text(kw).split()
+        if words and all(" " + w + " " in t for w in words):
+            return "in", kw
+    return "unsure", ""
+
+
 def cmd_filter(args):
     data = load()
     l_urls, l_keys = ledger_index(data)
@@ -210,12 +225,21 @@ def cmd_filter(args):
             c["previously_seen"] = {k: prev.get(k) for k in ("source", "url", "status", "decision", "first_seen") if prev.get(k)}
             c["previously_seen"].setdefault("source", "ledger")
         c["age_days"], c["band"] = band(c.get("posted"), c.get("deadline"), c.get("closed", False))
+        c["hint"], c["hint_reason"] = title_hint(c.get("title"))
         if c["band"] == "expired" and not args.keep_expired:
             dropped["expired"] += 1
             continue
         out.append(c)
-    json.dump(out, sys.stdout, indent=2, ensure_ascii=False)
-    sys.stdout.write("\n")
+    if args.save:
+        Path(args.save).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+    if args.compact:
+        order = {"in": 0, "unsure": 1, "out": 2}
+        for i, c in sorted(enumerate(out), key=lambda x: order.get(x[1]["hint"], 1)):
+            seen = f" · seen:{c['previously_seen'].get('status') or c['previously_seen'].get('decision')}" if c.get("previously_seen") else ""
+            print(f"{i}|{c['hint']}|{c['band']}|{c['age_days']}d|{c.get('employer') or '-'}|{c.get('title')}{seen}")
+    else:
+        json.dump(out, sys.stdout, indent=2, ensure_ascii=False)
+        sys.stdout.write("\n")
     bands = {}
     for c in out:
         bands[c["band"]] = bands.get(c["band"], 0) + 1
@@ -234,7 +258,7 @@ def cmd_add(args):
             continue
         uk = norm_url(c.get("url"))
         rk = role_key(c.get("employer"), c.get("title"))
-        existing = l_urls.get(uk) if uk else None
+        existing = l_urls.get(uk) if uk else l_keys.get(rk)
         rec = {
             "site": c.get("site"),
             "url": c.get("url"),
@@ -304,6 +328,37 @@ def cmd_list(args):
     print(f"{len(rows)} shown of {len(data['items'])} in ledger", file=sys.stderr)
 
 
+def cmd_notes(args):
+    data = load()
+    day = args.date or today().isoformat()
+    items = [it for it in data["items"] if it.get("first_seen") == day and (not args.site or it.get("site") == args.site)]
+    groups = {}
+    for it in items:
+        groups.setdefault(it.get("decision") or "other", []).append(it)
+    title = {"pursue": "Pursued", "stretch": "Stretch (opt-in only)", "no-go": "No-go (opened)",
+             "out-of-scope": "Out of scope by title"}
+    lines = [f"# {args.site or 'All sites'} sweep — {day}", "",
+             f"{len(items)} listings triaged · " + " · ".join(f"{len(v)} {k}" for k, v in sorted(groups.items())), ""]
+    for key in ["pursue", "stretch", "no-go", "out-of-scope"] + [k for k in groups if k not in title]:
+        rows = groups.get(key)
+        if not rows:
+            continue
+        lines += [f"## {title.get(key, key)}", ""]
+        if key == "out-of-scope":
+            lines.append("; ".join(f"{r.get('title')} ({r.get('employer')})" for r in rows) + ".")
+        else:
+            for r in rows:
+                link = f" — {r['url']}" if r.get("url") else ""
+                lines.append(f"- **{r.get('title')} — {r.get('employer')}**: {r.get('reason') or r.get('status')}{link}")
+        lines.append("")
+    text = "\n".join(lines)
+    if args.out:
+        Path(args.out).write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        print(text)
+
+
 def cmd_band(args):
     age, b = band(args.posted, args.deadline)
     print(json.dumps({"today": today().isoformat(), "age_days": age, "band": b}))
@@ -314,6 +369,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("filter", help="stdin candidates JSON -> new candidates with age_days and band")
     f.add_argument("--keep-expired", action="store_true")
+    f.add_argument("--save", help="write the full filtered JSON here")
+    f.add_argument("--compact", action="store_true", help="print one line per candidate: index|hint|band|age|employer|title")
     f.set_defaults(fn=cmd_filter)
     a = sub.add_parser("add", help="stdin triaged JSON (each with decision) -> ledger")
     a.set_defaults(fn=cmd_add)
@@ -326,6 +383,11 @@ def main():
     l.add_argument("--status")
     l.add_argument("--all", action="store_true")
     l.set_defaults(fn=cmd_list)
+    n = sub.add_parser("notes", help="sweep notes markdown from the ledger entries first seen on a date")
+    n.add_argument("--site")
+    n.add_argument("--date")
+    n.add_argument("--out")
+    n.set_defaults(fn=cmd_notes)
     b = sub.add_parser("band", help="freshness band for one listing")
     b.add_argument("--posted")
     b.add_argument("--deadline")

@@ -58,9 +58,12 @@ https://www.linkedin.com/jobs/search/?keywords=<q>&location=<country>&f_TPR=<win
 | `f_AL` | `true` (optional) | Easy Apply only |
 | `sortBy` | `DD` | Most recent first |
 
-Query list: take the **search keywords** from the master profile's Target roles table, one search per
-keyword, at most 8 per sweep (rotate the rest across days), plus one remote search (`f_WT=2`) for the
-main keyword. Trim if the budget is tight.
+Query list: take the **search keywords** from `search.keywords` in the config (else the master
+profile's Target roles table), one search per keyword, at most 8 per sweep (rotate the rest across
+days), plus one remote search (`f_WT=2`) for the main keyword. Trim if the budget is tight. Skip very
+generic keywords (for example "developer") on LinkedIn; they return mostly loose matches.
+
+No script reads LinkedIn outside the browser: everything happens in the user's signed-in tab, paced.
 
 A search page with no relevant titles ends that query; don't page further.
 

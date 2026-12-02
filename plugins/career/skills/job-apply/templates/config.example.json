@@ -4,7 +4,9 @@
   "files": {
     "profile": "master-profile.md",
     "evidence": [],
-    "rules": ["application-answers.md"],
+    "rules": [
+      "application-answers.md"
+    ],
     "tracker": "application-tracker.md",
     "ledger": "job-ledger.json",
     "cv_dir": "customized-cvs",
@@ -25,11 +27,41 @@
     "period": "month"
   },
   "sites": {
-    "default": ["linkedin"],
-    "enabled": ["linkedin", "myjobmag"]
+    "default": [
+      "linkedin"
+    ],
+    "enabled": [
+      "linkedin",
+      "myjobmag"
+    ]
   },
   "browser": {
     "name": "Chrome",
     "pdf_binary": null
+  },
+  "search": {
+    "keywords": [
+      "software engineer",
+      "backend engineer"
+    ]
+  },
+  "triage": {
+    "exclude_title": [
+      "intern",
+      "internship",
+      "attachment",
+      "lecturer",
+      "tutorial fellow",
+      "teacher",
+      "director",
+      "head of",
+      "chief",
+      "enumerator",
+      "supervisor",
+      "driver",
+      "sales",
+      "data entry"
+    ],
+    "include_title": []
   }
 }

@@ -112,8 +112,11 @@ def cmd_next(a):
     elapsed = (now() - dt.datetime.fromisoformat(last["t"])).total_seconds()
     need = last.get("next_gap", 0) if loads else 0
     if elapsed < need:
-        print(f"WAIT {int(need - elapsed) + 1}")
-        sys.exit(EXIT_WAIT)
+        if a.wait:
+            time.sleep(need - elapsed + 0.5)
+        else:
+            print(f"WAIT {int(need - elapsed) + 1}")
+            sys.exit(EXIT_WAIT)
     gap = random.randint(*c["gap"])
     append(a.site, {"kind": "load", "what": a.what, "url": a.url, "next_gap": gap})
     print(f"GO ({len(loads) + 1}/{c['budget']})")
@@ -169,6 +172,7 @@ def main():
     p.add_argument("--site", required=True)
     p.add_argument("what", choices=["search", "view", "apply", "scroll", "page"])
     p.add_argument("--url", default="")
+    p.add_argument("--wait", action="store_true", help="sleep until the gap has passed instead of printing WAIT")
     p.set_defaults(fn=cmd_next)
     p = sub.add_parser("stop")
     p.add_argument("--site", required=True)

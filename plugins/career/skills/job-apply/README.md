@@ -165,7 +165,9 @@ job boards, signed-in sites, freelance marketplaces and remote boards.
 | `SKILL.md` | Instructions Claude follows |
 | `references/` | Profile building, CV patterns, CV tailoring, fit review, application routes, answers, tracker, site adapters |
 | `scripts/setup.py` | `doctor`, `init`, `sites` |
-| `scripts/jobs.py` | Dedupe ledger, freshness bands, status updates |
+| `scripts/jobs.py` | Dedupe ledger, freshness bands, title triage hints, compact listing view, sweep notes, status updates |
+| `scripts/tracker.py` | Add and update tracker rows by column name |
+| `scripts/sites/myjobmag.py` | Reads MyJobMag listings and job pages over plain HTTP, without the browser |
 | `scripts/pace.py` | Page-load pacing and cooldowns for signed-in sites |
 | `scripts/render_cv.py` | CV Markdown → HTML → PDF, with checks |
 | `templates/` | Starter config, profile, answers, tracker, CV stylesheet, example CV |

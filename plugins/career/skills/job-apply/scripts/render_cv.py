@@ -368,7 +368,10 @@ def checks(pdf_path, md_text):
     raw = pdf_path.read_bytes()
     uris = set(re.findall(rb"/URI\s*\(([^)]*)\)", raw))
     n = len(uris)
-    results.append(("PASS" if n >= 3 else "FAIL", "links", f"{n} clickable: " + ", ".join(u.decode(errors='replace')[:40] for u in sorted(uris))))
+    header = next((ln for ln in md_text.splitlines()[1:] if ln.strip()), "")
+    expected = len(re.findall(r"\]\(https?://", header)) + len(re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", header))
+    results.append(("PASS" if n >= expected else "FAIL", "links",
+                    f"{n} clickable (header has {expected}): " + ", ".join(u.decode(errors='replace')[:40] for u in sorted(uris))))
 
     text = ""
     if shutil.which("pdftotext"):

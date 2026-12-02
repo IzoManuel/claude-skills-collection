@@ -1,6 +1,6 @@
 ---
 name: job-apply
-description: "Job search assistant: builds the user's master career profile from their CV, LinkedIn and repositories, finds jobs on supported sites (LinkedIn, MyJobMag, and any site the user adds as an adapter), checks fit and pay honestly against that profile, writes a tailored CV per job (Markdown → HTML → PDF), fills application forms, and stops before every final Submit/Send for the user's go-ahead. Use when the user wants to build or update their master profile, make a CV, run a job sweep, find jobs, check a site, review a posting, check fit or pay, tailor a CV or cover letter, draft an application email, fill or submit an application, log an outcome, add a new job site, or set the skill up. Triggers: 'build my master profile', 'update my profile', 'make me a CV', 'run a job sweep', 'daily check', 'find me jobs', 'check LinkedIn', 'is this a fit', 'tailor my CV for', 'apply to this', 'submit the <employer> application', 'I got an interview at', 'add <site> as a job source', 'set up job-apply'."
+description: "Job search assistant: builds the user's master career profile, finds jobs on supported sites (LinkedIn, MyJobMag, or any site added as an adapter), checks fit and pay against that profile, writes a tailored CV per job (Markdown → HTML → PDF), fills applications, and stops before every final Submit/Send for the user's go-ahead. Use to build or update the profile, make a CV, run a job sweep, review a posting, check fit or pay, tailor a CV or letter, fill or submit an application, log an outcome, add a job site, or set the skill up. Triggers: 'build my master profile', 'make me a CV', 'run a job sweep', 'daily check', 'check LinkedIn', 'is this a fit', 'apply to this', 'submit the <employer> application', 'add <site> as a job source', 'set up job-apply'."
 ---
 
 # Job Apply
@@ -81,6 +81,8 @@ with `JOB_APPLY_CONFIG`); see `templates/config.example.json`.
 | `minimum_pay` | Amount, currency and period for pay checks |
 | `sites.default`, `sites.enabled` | Sites to sweep when none is named; sites allowed at all |
 | `browser.name` | Which connected browser to drive and to print PDFs with |
+| `search.keywords` | Search terms for job sites; falls back to the profile's Target roles table |
+| `triage.exclude_title`, `triage.include_title` | Title words that mark a listing as likely out of scope or likely in scope (hints only; you decide) |
 
 Previous tailored CVs are examples, never sources.
 
@@ -92,12 +94,15 @@ scratchpad or a temp folder, not to the workspace.
 | Script | Use |
 |---|---|
 | `setup.py doctor` / `init` / `sites` | Status and onboarding; create a workspace; list site adapters |
-| `jobs.py filter < candidates.json` | Drops listings already in the ledger or tracker, adds `age_days`, `band` and `previously_seen` (reposts and cross-site duplicates). Only what it prints goes forward |
+| `sites/<key>.py collect` / `detail` | Site scripts (where an adapter provides one) that read public listings over plain HTTP: far cheaper than the browser. `sites/myjobmag.py` exists |
+| `jobs.py filter --save new.json --compact < candidates.json` | Drops listings already in the ledger or tracker; adds `age_days`, `band`, `previously_seen` (reposts and cross-site duplicates) and a title `hint` (`in` / `unsure` / `out` from `search.keywords` and `triage` in the config). `--compact` prints one line per listing; the full JSON goes to `--save`. Only what it prints goes forward |
 | `jobs.py add < triaged.json` | Record every triaged listing (including no-go) with `decision` and `reason` |
 | `jobs.py status "<url or employer/role words>" <status> [--note …]` | Update a listing |
 | `jobs.py list [--status S]` | What's in flight |
+| `jobs.py notes --site <key> [--date D] --out <file>` | Writes the sweep notes (counts, no-go and out-of-scope lists) from the ledger; add only the pursued roles' detail by hand |
+| `tracker.py add < rows.json` / `tracker.py set "<employer role words>" --status … --next … [--set Col=Value]` / `tracker.py show` | Edit the tracker table by column name instead of rewriting it |
 | `jobs.py band --posted … --deadline …` | Freshness for one listing |
-| `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing) |
+| `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing); `next --wait` sleeps until the gap has passed instead of returning `WAIT` |
 | `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
 
 ## Modes
@@ -147,6 +152,23 @@ the adapter's limits:
 | On a checkpoint, CAPTCHA, "unusual activity", restriction notice or forced logout | `pace.py stop --site <key> --reason "<what appeared>"` | Writes a cooldown; stop the site and tell the user |
 | After closing the site's tab | `pace.py end --site <key>` | Pacing report; include its PASS/FAIL line in the sweep report |
 
+## Cost control
+
+Sweeps repeat daily, so prefer the cheapest reliable way at each step:
+
+1. **Collect** with the site's script when one exists (`scripts/sites/<key>.py collect`), else the
+   adapter's in-page JavaScript extractor, else `get_page_text`. Never screenshot to read listings.
+2. **Triage** from `jobs.py filter --compact`: decide from the one-line list; open details only for
+   `in` and plausible `unsure` lines. Read details with the site script's `detail` command when there is
+   one.
+3. **Pay checks:** before searching, look in `files.reviews_dir` for a pay check on the same employer in
+   the last 90 days and reuse it.
+4. **Records:** `jobs.py add` for every triaged listing, `jobs.py notes` for the sweep file,
+   `tracker.py` for tracker rows. Don't rewrite files by hand.
+5. **Browser reads:** `javascript_tool` results are cut off around 1,000 characters; return compact
+   lines, store longer results in a page variable and read them in slices, or use `get_page_text` once.
+6. **Waiting:** `pace.py next --wait` instead of repeated `WAIT` checks.
+
 ## Workflow: sweep
 
 ### 1. Preflight (no browser)
@@ -159,10 +181,11 @@ the adapter's limits:
 
 ### 2. Collect
 
-- Load the browser tools (see Browser) and open one tab per site.
-- Follow the adapter's recipe; gather candidates as JSON
+- For sites with a collection script, no browser is needed until the application step. Otherwise load
+  the browser tools (see Browser) and open one tab per site.
+- Follow the adapter's recipe (site script first; see Cost control); gather candidates as JSON
   (`site, url, title, employer, posted, deadline, salary, location, snippet`).
-- `jobs.py filter` the batch.
+- `jobs.py filter --save <scratch>/new.json --compact` the batch.
 
 ### 3. Triage
 

@@ -27,6 +27,16 @@ DEFAULTS = {
     "minimum_pay": {"amount": None, "currency": "", "period": "month"},
     "sites": {"default": [], "enabled": []},
     "browser": {"name": "", "pdf_binary": None},
+    "search": {"keywords": []},
+    "triage": {
+        "exclude_title": [
+            "intern", "internship", "attachment", "graduate trainee", "lecturer", "tutorial fellow",
+            "teacher", "tutor", "director", "head of", "chief", "vice president", "enumerator",
+            "supervisor", "driver", "cleaner", "security guard", "nurse", "accountant", "sales",
+            "account manager", "call centre", "call center", "data entry", "receptionist",
+        ],
+        "include_title": [],
+    },
 }
 
 
