@@ -9,8 +9,9 @@
    [cv-patterns.md](cv-patterns.md).
 4. **Render:** `render_cv.py` turns the Markdown into HTML linked to the workspace stylesheet
    (`files.cv_stylesheet`), then into a PDF, and checks it.
-5. **Review:** link the `.md` file in the queue so the user can read it; edits go into the Markdown
-   and are re-rendered, never into the HTML or PDF.
+5. **Review (gate):** link the `.md` file for the user and wait for approval before any form is
+   filled or the PDF uploaded. Edits go into the Markdown and are re-rendered, never into the HTML or
+   PDF.
 6. **Attach the PDF** to the application. If a form demands a particular file name (for example
    `firstnamelastname.pdf`), copy the PDF to a scratch folder under that name and upload the copy.
 
