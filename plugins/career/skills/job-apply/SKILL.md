@@ -227,9 +227,16 @@ Write the CV Markdown in `files.cv_dir` using `cv_filename`, run `render_cv.py`,
 Write an email or cover letter only when the route needs one. Several roles may be drafted in
 parallel subagents; review each draft against the source files before rendering.
 
+**CV review gate.** Before filling any form, give the user a link to each CV Markdown file (and any
+email or cover letter draft) with one line on what was tailored: target role, the 2–3 selected
+projects and why. Wait for the user to approve or edit. After edits, re-run `render_cv.py` and fix
+every `FAIL`. Only approved CVs get uploaded, because re-uploading later can reset fields that were
+already filled. When several roles are ready, present all CVs in one review list rather than one at
+a time.
+
 ### 7. Fill
 
-Follow the route in [references/routes.md](references/routes.md). Fill fields from
+Fill only applications whose CV the user approved in step 6. Follow the route in [references/routes.md](references/routes.md). Fill fields from
 [references/answers.md](references/answers.md), upload the tailored PDF, and walk every page up to the
 final button. Re-check employer, role and destination after any redirect. Don't click the final button.
 
