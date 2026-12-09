@@ -67,22 +67,27 @@ No script reads LinkedIn outside the browser: everything happens in the user's s
 
 A search page with no relevant titles ends that query; don't page further.
 
-### Cheap reading with the helper script (confirmed 2026-12-02)
+### Cheap reading with the helper script (confirmed 2026-12-09)
 
 Reading full pages with `get_page_text` costs about 15,000 characters per results page. Instead, after
-each **full page load** (helpers vanish on navigation; card clicks keep them), run the contents of
-`scripts/sites/linkedin.js` once with `javascript_tool`, then:
+each **full page load**, paste the whole of `scripts/sites/linkedin.js` into `javascript_tool`. It loads
+the helpers **and reads the page in the same call** (`__jaRead()` runs last):
 
-| Need | Call | Typical size |
+| Page | What the paste returns | Typical size |
 |---|---|---|
-| Result cards | `window.__ja = window.__jaCards(); window.__ja.length + '\n' + window.__ja.slice(0, 900)` then `window.__ja.slice(900, 1800)` … | ~80 chars per card: `index\|title\|company\|location\|posted\|flags` (EA Easy Apply, V viewed, early, P promoted) |
-| Selected job's requirements | click the card, wait ~3 s, then `window.__ja = window.__jaDetail(); window.__ja.slice(0, 950)` and the next slice | ~2,000 chars: header line, `APPLY: EASY_APPLY/EXTERNAL`, requirements section |
-| External apply destination | `window.__jaApplyTarget()` | host and path of the employer's page |
+| Search results | `N results, M cards` then card lines `index\|title\|company\|location\|posted\|flags` (EA Easy Apply, V viewed, early, P promoted) | ~80 chars per card |
+| `/jobs/view/<id>/` | header line, `APPLY: EASY_APPLY/EXTERNAL/?`, the requirements section | ~1,000 chars |
 
-`javascript_tool` cuts results at about 1,000 characters, hence the slices. Turn the card lines into
-candidate JSON (no URL needed; employer + title dedupe catches cross-site duplicates) and run
-`jobs.py filter --compact`. If a detail comes back nearly empty, the panel was still loading: wait and
-call `__jaDetail()` again.
+- Longer results: `window.__jaMore(1)`, `__jaMore(2)` … return the next slices (`javascript_tool` cuts
+  results at about 1,000 characters).
+- After a card click (no navigation, helpers stay): `window.__ja = window.__jaDetail(); window.__ja.slice(0, 950)`.
+- External apply destination: `window.__jaApplyTarget()`.
+- Run the paste in its **own call after `navigate`**, never with a sleep inside it: LinkedIn redirects
+  `/jobs/search/` to `/jobs/search-results/`, which wipes helpers and aborts a script that is waiting.
+  If it returns `0 cards`, the list was still loading: paste again.
+- Save the card lines to a scratch file and run
+  `jobs.py cards --site linkedin < cards.txt | jobs.py filter --save new.json --compact` (no URL needed;
+  employer + title dedupe catches cross-site duplicates and the same job across several searches).
 
 ### Card extraction (confirmed 2026-11-26)
 

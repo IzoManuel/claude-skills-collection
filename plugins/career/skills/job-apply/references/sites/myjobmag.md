@@ -27,12 +27,15 @@ existing signed-in session; if signed out, ask the user to sign in.
 ```bash
 python3 <skill-dir>/scripts/sites/myjobmag.py collect --fields information-technology,research-data-analysis --pages 2 --since <YYYY-MM-DD> > <scratch>/cands.json
 python3 <skill-dir>/scripts/jobs.py filter --save <scratch>/new.json --compact < <scratch>/cands.json
-python3 <skill-dir>/scripts/sites/myjobmag.py detail <job-url> [<job-url> ...] --limit 2500
+python3 <skill-dir>/scripts/sites/myjobmag.py detail <job-url> [<job-url> ...] --brief --limit 1200
 ```
 
 `collect` stops paging once a whole page is older than `--since` (use the day after the last sweep).
-`detail` returns posted and expiry dates, the info block (type, qualification, experience, location,
-salary), the description (trimmed), and the method of application with its links and emails. The
+`detail --brief` prints three lines per job: dates, experience, qualification, location and salary;
+`APPLY:` the route (email address or ATS host); `REQ:` the requirements section only (found by its
+heading, so requirements late in a long posting are not cut off). About half the size of the JSON, and
+it holds what triage needs. Without `--brief`, `detail` returns JSON with the full info block, the
+description (trimmed to `--limit`), the method of application with its links and emails, and `route`. The
 browser is needed only to apply. The browser recipe below is the fallback if the script breaks (for
 example after a site redesign); fix the script when that happens.
 

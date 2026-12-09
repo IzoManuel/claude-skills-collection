@@ -236,7 +236,7 @@ def cmd_filter(args):
         order = {"in": 0, "unsure": 1, "out": 2}
         for i, c in sorted(enumerate(out), key=lambda x: order.get(x[1]["hint"], 1)):
             seen = f" · seen:{c['previously_seen'].get('status') or c['previously_seen'].get('decision')}" if c.get("previously_seen") else ""
-            print(f"{i}|{c['hint']}|{c['band']}|{c['age_days']}d|{c.get('employer') or '-'}|{c.get('title')}{seen}")
+            print(f"{i}|{c['hint']}|{c['band']}|{'?' if c['age_days'] is None else c['age_days']}d|{c.get('employer') or '-'}|{c.get('title')}{seen}")
     else:
         json.dump(out, sys.stdout, indent=2, ensure_ascii=False)
         sys.stdout.write("\n")
@@ -247,11 +247,15 @@ def cmd_filter(args):
 
 
 def cmd_add(args):
+    add_items(read_stdin_list())
+
+
+def add_items(items):
     data = load()
     l_urls, l_keys = ledger_index(data)
     added = updated = 0
     stamp = today().isoformat()
-    for c in read_stdin_list():
+    for c in items:
         c = split_title(c)
         if not c.get("decision"):
             print(f"skipped (no decision): {c.get('title')}", file=sys.stderr)
@@ -295,6 +299,10 @@ def find(data, ref):
     for it in data["items"]:
         if uk and it.get("url_key") == uk:
             return [it]
+    if " " not in r and ("-" in r or "/" in r):
+        hits = [it for it in data["items"] if uk and uk in (it.get("url_key") or "")]
+        if hits:
+            return hits
     words = norm_text(r).split()
     hits = [it for it in data["items"]
             if all(w in norm_text(f"{it.get('employer')} {it.get('title')}") for w in words)]
@@ -359,6 +367,74 @@ def cmd_notes(args):
         print(text)
 
 
+def parse_decision(text):
+    decision, _, reason = text.partition(":")
+    return decision.strip(), reason.strip() or None
+
+
+def cmd_triage(args):
+    batch = json.loads(Path(args.src).read_text())
+    named = {}
+    for d in args.decisions:
+        idx, _, rest = d.partition("=")
+        named[int(idx)] = parse_decision(rest)
+    unknown = set(named) - set(range(len(batch)))
+    if unknown:
+        raise SystemExit(f"indexes not in {args.src}: {sorted(unknown)}")
+    skip = {int(i) for i in args.skip.split(",") if i.strip()}
+    default = parse_decision(args.default) if args.default else None
+    out = []
+    for i, c in enumerate(batch):
+        if i in skip:
+            continue
+        dec = named.get(i) or default
+        if not dec:
+            print(f"no decision for {i}: {c.get('employer')} — {c.get('title')}", file=sys.stderr)
+            continue
+        c["decision"], c["reason"] = dec
+        out.append(c)
+    add_items(out)
+
+
+def cmd_cards(args):
+    out = []
+    for line in sys.stdin:
+        parts = [x.strip() for x in line.rstrip("\n").split("|")]
+        if len(parts) < 5 or not parts[0].isdigit():
+            continue
+        title = re.sub(r"^Selected,\s*", "", parts[1])
+        posted = re.sub(r"^R:\s*", "", parts[4])
+        d = parse_date(posted) if posted else None
+        out.append({"site": args.site, "url": "", "title": title, "employer": parts[2],
+                    "location": parts[3], "posted": d.isoformat() if d else None,
+                    "flags": parts[5] if len(parts) > 5 else ""})
+    json.dump(out, sys.stdout, indent=1, ensure_ascii=False)
+    sys.stdout.write("\n")
+
+
+def cmd_pay(args):
+    root = common.ws_file(CFG, "reviews_dir")
+    cutoff = today() - dt.timedelta(days=args.days)
+    words = norm_text(args.employer).split()
+    pay = re.compile(r"(salary|pay|glassdoor|kes|ksh|usd|per month|/month|gross|band)", re.I)
+    shown = 0
+    for f in sorted(root.glob("*.md"), reverse=True):
+        m = re.match(r"(\d{4}-\d{2}-\d{2})", f.name)
+        if m and dt.date.fromisoformat(m.group(1)) < cutoff:
+            continue
+        text = f.read_text(errors="replace")
+        if not all(w in norm_text(text) for w in words):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if pay.search(line) and any(w in norm_text(line) for w in words) or (pay.search(line) and all(w in norm_text(f.name) for w in words)):
+                print(f"{f.name}:{n}: {line.strip()[:220]}")
+                shown += 1
+                if shown >= args.max:
+                    return
+    if not shown:
+        print(f"no pay check for '{args.employer}' in the last {args.days} days")
+
+
 def cmd_band(args):
     age, b = band(args.posted, args.deadline)
     print(json.dumps({"today": today().isoformat(), "age_days": age, "band": b}))
@@ -388,6 +464,20 @@ def main():
     n.add_argument("--date")
     n.add_argument("--out")
     n.set_defaults(fn=cmd_notes)
+    t = sub.add_parser("triage", help="record decisions by index from a filter --save file: IDX=decision:reason …")
+    t.add_argument("--from", dest="src", required=True, help="the JSON written by filter --save")
+    t.add_argument("--default", help="decision:reason for every index not named")
+    t.add_argument("--skip", default="", help="comma-separated indexes to leave out of the ledger")
+    t.add_argument("decisions", nargs="*", help="e.g. 18=pursue:'Principal dev, Taleo'")
+    t.set_defaults(fn=cmd_triage)
+    c = sub.add_parser("cards", help="stdin card lines (index|title|company|location|posted|flags) -> candidates JSON")
+    c.add_argument("--site", default="linkedin")
+    c.set_defaults(fn=cmd_cards)
+    p = sub.add_parser("pay", help="earlier pay checks for an employer in the reviews folder")
+    p.add_argument("employer")
+    p.add_argument("--days", type=int, default=90)
+    p.add_argument("--max", type=int, default=12)
+    p.set_defaults(fn=cmd_pay)
     b = sub.add_parser("band", help="freshness band for one listing")
     b.add_argument("--posted")
     b.add_argument("--deadline")

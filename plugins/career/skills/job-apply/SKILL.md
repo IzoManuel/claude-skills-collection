@@ -97,7 +97,11 @@ scratchpad or a temp folder, not to the workspace.
 | `sites/<key>.py collect` / `detail` | Site scripts (where an adapter provides one) that read public listings over plain HTTP: far cheaper than the browser. `sites/myjobmag.py` exists |
 | `sites/<key>.js` | In-page helpers for signed-in sites, run with `javascript_tool` after each page load; return compact card and requirement text. `sites/linkedin.js` exists |
 | `jobs.py filter --save new.json --compact < candidates.json` | Drops listings already in the ledger or tracker; adds `age_days`, `band`, `previously_seen` (reposts and cross-site duplicates) and a title `hint` (`in` / `unsure` / `out` from `search.keywords` and `triage` in the config). `--compact` prints one line per listing; the full JSON goes to `--save`. Only what it prints goes forward |
-| `jobs.py add < triaged.json` | Record every triaged listing (including no-go) with `decision` and `reason` |
+| `jobs.py triage --from new.json --default "out-of-scope:<reason>" [--skip 3,7] 18=pursue:"<reason>" 10=no-go:"<reason>"` | Record decisions by the index `filter --compact` printed, without writing JSON by hand. Named indexes get their own decision, the rest the default; skipped ones stay out of the ledger |
+| `jobs.py add < triaged.json` | Record triaged listings from JSON (each with `decision` and `reason`) |
+| `jobs.py cards --site linkedin < cards.txt` | Card lines from an in-page helper (`index\|title\|company\|location\|posted\|flags`) → candidates JSON with ISO posted dates; pipe into `jobs.py filter` |
+| `jobs.py pay "<employer>"` | Pay-check lines for an employer from reviews in the last 90 days, instead of opening review files |
+| `md.py toc\|section\|grep <file> …` | Read only the needed part of a Markdown file. `<file>` is a path or `profile`, `rules`, `tracker`. `toc` lists headings with sizes; `section profile "Target Role Directions"` prints one section (`--no-sub`, `--all`, `--max`); `grep profile "Stripe\|Kotlin"` prints matching lines with their section. Use it instead of reading the master profile whole |
 | `jobs.py status "<url or employer/role words>" <status> [--note …]` | Update a listing |
 | `jobs.py list [--status S]` | What's in flight |
 | `jobs.py notes --site <key> [--date D] --out <file>` | Writes the sweep notes (counts, no-go and out-of-scope lists) from the ledger; add only the pursued roles' detail by hand |
@@ -160,21 +164,23 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
 1. **Collect** with the site's script when one exists (`scripts/sites/<key>.py collect`), else the
    adapter's in-page JavaScript extractor, else `get_page_text`. Never screenshot to read listings.
 2. **Triage** from `jobs.py filter --compact`: decide from the one-line list; open details only for
-   `in` and plausible `unsure` lines. Read details with the site script's `detail` command when there is
-   one.
-3. **Pay checks:** before searching, look in `files.reviews_dir` for a pay check on the same employer in
-   the last 90 days and reuse it.
-4. **Records:** `jobs.py add` for every triaged listing, `jobs.py notes` for the sweep file,
-   `tracker.py` for tracker rows. Don't rewrite files by hand.
-5. **Browser reads:** `javascript_tool` results are cut off around 1,000 characters; return compact
+   `in` and plausible `unsure` lines. Read details with the site script's `detail --brief` command when
+   there is one (dates, experience, route and the requirements section only).
+3. **Pay checks:** `jobs.py pay "<employer>"` first; reuse a check from the last 90 days.
+4. **Records:** `jobs.py triage` (or `add`) for every triaged listing, `jobs.py notes` for the sweep
+   file, `tracker.py` for tracker rows. Don't rewrite files by hand.
+5. **Profile and evidence:** `md.py toc profile` once, then `md.py section` or `md.py grep` for the
+   parts a step needs (Target roles for a sweep, one employer or project for a CV bullet, a skill to
+   confirm a requirement). Don't read the master profile whole.
+6. **Browser reads:** `javascript_tool` results are cut off around 1,000 characters; return compact
    lines, store longer results in a page variable and read them in slices, or use `get_page_text` once.
-6. **Waiting:** `pace.py next --wait` instead of repeated `WAIT` checks.
+7. **Waiting:** `pace.py next --wait` instead of repeated `WAIT` checks.
 
 ## Workflow: sweep
 
 ### 1. Preflight (no browser)
 
-- Decide which sites run. Read the master profile's **Target roles** (search keywords, level,
+- Decide which sites run. Read the master profile's **Target roles** with `md.py section profile "Target"` (search keywords, level,
   out-of-scope list), the standing rules, and each site's adapter.
 - `jobs.py list` to see what's already in flight.
 - Window: 0–14 days by default; up to 30 for roles with a future deadline (see Freshness). On a daily
@@ -197,7 +203,7 @@ Decide from title and snippet first; open the detail page only when the title is
 - **In scope:** open the detail page; capture the full description, dates, salary if shown, the
   **method of application**, and the **employer type** (`Direct`, `Recruiter`, `Offshore staffing`).
 
-`jobs.py add` every candidate with its decision.
+`jobs.py triage --from <scratch>/new.json` every candidate with its decision.
 
 ### 4. Fit review and pay check
 

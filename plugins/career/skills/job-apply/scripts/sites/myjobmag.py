@@ -112,7 +112,7 @@ def parse_detail(url, body, limit):
     info = {}
     for key in ("Job Type", "Qualification", "Experience", "Location", "Job Field", "Salary Range"):
         m = re.search(re.escape(key) + r"\s*\n?\s*([^\n]+)", text)
-        if m:
+        if m and not m.group(1).strip().startswith(("Job Type", "Qualification", "Experience", "Location", "Job Field", "Salary")):
             info[key] = m.group(1).strip()
     how_html = body[body.find("Method of Application"):] if "Method of Application" in body else ""
     how_html = how_html.split("Build your CV for free")[0]
@@ -132,7 +132,42 @@ def parse_detail(url, body, limit):
         "apply_links": [BASE + l if l.startswith("/") else l for l in links],
         "apply_emails": emails,
         "description": desc[:limit] + (" …" if len(desc) > limit else ""),
+        "full": desc,
     }
+
+
+INFO_KEYS = ("Job Type", "Qualification", "Experience", "Location", "Job Field", "Salary Range")
+REQ = re.compile(r"\n\s*(Requirements?\b|Qualifications?\b|Knowledge, experience|Key Competencies|Requisite|"
+                 r"Role/person specification|Job specifications|Skills (?:and|&) Experience|What (?:we.re|we are) looking for|"
+                 r"What you.ll (?:need|bring)|What skills do you need|Minimum (?:Requirements|Qualifications)|"
+                 r"Academic qualifications|Who you are|About you|The Ideal Candidate|Person Specifications?)", re.I)
+
+
+def body_only(desc):
+    lines = desc.split("\n")
+    i = 1
+    while i < len(lines) and (lines[i].strip().startswith(INFO_KEYS) or not lines[i].strip()):
+        i += 1
+    return "\n".join(lines[i:])
+
+
+def route(d):
+    if d["apply_emails"]:
+        return "email " + ", ".join(d["apply_emails"])
+    m = re.search(r" on ([\w.-]+\.[a-z]{2,})", d["apply_text"])
+    return (m.group(1) if m else (d["apply_links"][0] if d["apply_links"] else "?"))
+
+
+def brief(d, limit):
+    info = d["info"]
+    head = " | ".join(x for x in (
+        f"{d['posted'] or '?'} -> {d['expires'] or 'no deadline'}" + (" EXPIRED" if d["expired"] else ""),
+        info.get("Experience"), info.get("Qualification"), info.get("Location"), info.get("Salary Range")) if x)
+    text = "\n" + body_only(d["full"])
+    m = REQ.search(text)
+    req = text[m.start():] if m else text
+    req = re.sub(r"\s*\n\s*", " / ", req.strip())
+    return f"{d['url']}\n  {head}\n  APPLY: {route(d)}\n  REQ: {req[:limit]}{' …' if len(req) > limit else ''}"
 
 
 def cmd_detail(a):
@@ -141,11 +176,18 @@ def cmd_detail(a):
     for i, u in enumerate(urls):
         path = "/" + u.split("myjobmag.co.ke/", 1)[-1].lstrip("/") if "myjobmag" in u else u
         final, body = fetch(path)
-        out.append(parse_detail(BASE + path, body, a.limit))
+        d = parse_detail(BASE + path, body, a.limit)
+        if a.brief:
+            print(brief(d, a.limit))
+        else:
+            d.pop("full")
+            d["route"] = route(d)
+            out.append(d)
         if i < len(urls) - 1:
             time.sleep(DELAY)
-    json.dump(out, sys.stdout, indent=1, ensure_ascii=False)
-    sys.stdout.write("\n")
+    if not a.brief:
+        json.dump(out, sys.stdout, indent=1, ensure_ascii=False)
+        sys.stdout.write("\n")
 
 
 def main():
@@ -158,7 +200,8 @@ def main():
     c.set_defaults(fn=cmd_collect)
     d = sub.add_parser("detail", help="compact detail for job URLs (args or stdin, one per line)")
     d.add_argument("urls", nargs="*")
-    d.add_argument("--limit", type=int, default=2500, help="max description characters per job")
+    d.add_argument("--limit", type=int, default=2500, help="max description characters per job (requirements characters with --brief)")
+    d.add_argument("--brief", action="store_true", help="text: dates, experience, route and the requirements section only (use --limit ~1200)")
     d.set_defaults(fn=cmd_detail)
     a = ap.parse_args()
     a.fn(a)
