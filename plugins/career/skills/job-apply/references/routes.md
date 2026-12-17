@@ -60,6 +60,12 @@ submission confirmation cover it.
 - **HubSpot forms** used by recruiters: the final Submit may trigger an image reCAPTCHA. Ask the user
   to solve it, then verify the success message.
 
+- **Cornerstone (`*.csod.com`):** often a guest application (no account): contact, CV, source question,
+  consents, Submit. The CV file name must be 50 characters or fewer (upload a short-named copy, e.g.
+  `<Name>-<Employer>-<Role>.pdf` shortened). The `resumeFileUpload` input is hidden; if `file_upload`
+  shows no file, remove its `hidden` class and give it a visible size, then upload again. Success page:
+  "You have successfully applied to <role>".
+
 ## Stop conditions
 
 CAPTCHA or bot check, payment or "processing fee" requests, notarisation/assessment fees (a known
