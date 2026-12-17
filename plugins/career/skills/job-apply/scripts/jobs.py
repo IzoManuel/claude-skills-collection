@@ -318,12 +318,22 @@ def cmd_status(args):
             print(f"  {h.get('employer')} — {h.get('title')} ({h.get('url')})", file=sys.stderr)
         sys.exit(2)
     it = hits[0]
-    it["status"] = args.status
+    if args.status:
+        it["status"] = args.status
     it["updated"] = today().isoformat()
     if args.note:
         it["note"] = args.note
+    if args.deadline:
+        d = parse_date(args.deadline)
+        if not d:
+            sys.exit(f"cannot read deadline '{args.deadline}'")
+        it["deadline"] = d.isoformat()
+    if args.remind is not None:
+        it["remind"] = args.remind
     save(data)
-    print(f"{it.get('employer')} — {it.get('title')}: {args.status}")
+    print(f"{it.get('employer')} — {it.get('title')}: {it.get('status')}"
+          + (f" · deadline {it['deadline']}" if it.get("deadline") else "")
+          + (" · reminders on" if it.get("remind") else ""))
 
 
 def cmd_list(args):
@@ -334,6 +344,27 @@ def cmd_list(args):
     for it in sorted(rows, key=lambda x: x.get("updated", ""), reverse=True):
         print(f"{it.get('updated', ''):10}  {it.get('status', ''):26}  {it.get('employer')} — {it.get('title')}  {it.get('url') or ''}")
     print(f"{len(rows)} shown of {len(data['items'])} in ledger", file=sys.stderr)
+
+
+def cmd_remind(args):
+    data = load()
+    now = today()
+    rows = []
+    for it in data["items"]:
+        if not it.get("remind"):
+            continue
+        d = parse_date(it.get("deadline") or "")
+        if not d or d < now:
+            continue
+        rows.append(((d - now).days, d, it))
+    if not rows:
+        print("No reminders: every flagged application is past its deadline or none are flagged.")
+        return
+    for left, d, it in sorted(rows, key=lambda r: r[0]):
+        when = "today" if left == 0 else f"{left}d left"
+        print(f"{d.isoformat()}  {when:9}  {it.get('status', ''):12}  {it.get('employer')} — {it.get('title')}")
+        if it.get("note"):
+            print(f"{'':23}{it['note']}")
 
 
 def cmd_notes(args):
@@ -452,9 +483,14 @@ def main():
     a.set_defaults(fn=cmd_add)
     s = sub.add_parser("status", help="set a listing's status")
     s.add_argument("ref")
-    s.add_argument("status")
+    s.add_argument("status", nargs="?", help="new status; omit to keep the current one")
     s.add_argument("--note")
+    s.add_argument("--deadline", help="closing date, e.g. 2027-01-05 or 'Jan 5, 2027'")
+    s.add_argument("--remind", action=argparse.BooleanOptionalAction, default=None,
+                   help="include in `remind` until the deadline passes")
     s.set_defaults(fn=cmd_status)
+    r = sub.add_parser("remind", help="flagged applications whose deadline has not passed, soonest first")
+    r.set_defaults(fn=cmd_remind)
     l = sub.add_parser("list", help="listings in flight")
     l.add_argument("--status")
     l.add_argument("--all", action="store_true")

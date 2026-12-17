@@ -102,7 +102,8 @@ scratchpad or a temp folder, not to the workspace.
 | `jobs.py cards --site linkedin < cards.txt` | Card lines from an in-page helper (`index\|title\|company\|location\|posted\|flags`) → candidates JSON with ISO posted dates; pipe into `jobs.py filter` |
 | `jobs.py pay "<employer>"` | Pay-check lines for an employer from reviews in the last 90 days, instead of opening review files |
 | `md.py toc\|section\|grep <file> …` | Read only the needed part of a Markdown file. `<file>` is a path or `profile`, `rules`, `tracker`. `toc` lists headings with sizes; `section profile "Target Role Directions"` prints one section (`--no-sub`, `--all`, `--max`); `grep profile "Stripe\|Kotlin"` prints matching lines with their section. Use it instead of reading the master profile whole |
-| `jobs.py status "<url or employer/role words>" <status> [--note …]` | Update a listing |
+| `jobs.py status "<url or employer/role words>" [<status>] [--note …] [--deadline D] [--remind\|--no-remind]` | Update a listing. `--remind` flags one the user skipped or paused (long portal or paper process) for deadline reminders; status can be omitted to keep it |
+| `jobs.py remind` | Flagged listings whose deadline has not passed, soonest first, with days left and the note. Past deadlines drop out on their own |
 | `jobs.py list [--status S]` | What's in flight |
 | `jobs.py notes --site <key> [--date D] --out <file>` | Writes the sweep notes (counts, no-go and out-of-scope lists) from the ledger; add only the pursued roles' detail by hand |
 | `tracker.py add < rows.json` / `tracker.py set "<employer role words>" --status … --next … [--set Col=Value]` / `tracker.py show` | Edit the tracker table by column name instead of rewriting it |
@@ -182,7 +183,8 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
 
 - Decide which sites run. Read the master profile's **Target roles** with `md.py section profile "Target"` (search keywords, level,
   out-of-scope list), the standing rules, and each site's adapter.
-- `jobs.py list` to see what's already in flight.
+- `jobs.py list` to see what's already in flight, and `jobs.py remind`: show any output to the user
+  at the start of the run (skipped or paused long applications and their deadlines).
 - Window: 0–14 days by default; up to 30 for roles with a future deadline (see Freshness). On a daily
   run, the new listings are those posted since the last sweep; `jobs.py filter` drops the rest.
 
