@@ -172,14 +172,22 @@ def split_title(c):
     return c
 
 
+GENERIC_EMPLOYER_WORDS = {"international", "group", "africa", "holdings", "company", "corporation", "global"}
+
+
+def employer_core(name):
+    name = re.split(r"\s*[:|]\s*", name or "")[0]
+    return set(norm_text(name).split()) - GENERIC_EMPLOYER_WORDS
+
+
 def fuzzy_role(c, keys):
     title = norm_text(c.get("title"))
-    emp = set(norm_text(c.get("employer")).split())
+    emp = employer_core(c.get("employer"))
     if not title or not emp:
         return None
     for k, entry in keys.items():
         ke, kt = k.split("|", 1)
-        ks = set(ke.split())
+        ks = set(ke.split()) - GENERIC_EMPLOYER_WORDS
         if kt == title and ks and (ks <= emp or emp <= ks):
             return entry
     return None
