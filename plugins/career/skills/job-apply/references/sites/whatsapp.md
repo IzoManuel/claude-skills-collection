@@ -41,7 +41,7 @@ than any listing.
 | Action | Who sees it | Rule |
 |---|---|---|
 | Follow a channel | Nobody: channels hide followers' names and numbers | Allowed when the user asked for WhatsApp discovery and the channel is clearly a job channel for their market or field. Record each follow in the sweep notes; the user can unfollow any time. At most 5 new follows per sweep |
-| Join a group by invite link | Every member sees the user's phone number and name | **Ask first**, one line per group: name, member count, where the link came from, and why it fits. Join only the ones the user approves. Never join groups that charge a fee or ask for personal details |
+| Join a group by invite link | Every member sees the user's phone number and name | **Ask first**, one line per group: name, member count, where the link came from, and why it fits, unless the user's standing rules give permission to join on their behalf (then join and report each one). At most 5 new joins per sweep. Never join groups that charge a fee or ask for personal details |
 | Leave, mute, unfollow | — | Never on your own; tell the user how |
 
 ## Sign-in
@@ -99,6 +99,14 @@ r + ' ' + log.join(' ') + '\n' + __waJobs('<since>')
 4. **Groups found on the web:** WebSearch for `"chat.whatsapp.com" <field> jobs <country>` and
    blog lists of job groups. Treat these as candidates for the ask-first join list; prefer groups run by
    known communities or job boards; skip any that ask for payment.
+   Check each link before listing or joining it: open `https://web.whatsapp.com/accept?code=<code>`
+   (one paced `view`; it reloads WhatsApp Web, so wait about 25 s). The dialog shows the group name,
+   creation date, member count, description, and whether it belongs to a community (joining a
+   community group also adds the user to its announcement group). "Invite link was reset" means
+   dead; no dialog and an open chat means the user is already a member. Press **Cancel** to leave
+   without joining, or the dialog's **Join group** / **Request to join** (admin approval) to join.
+   Click buttons with a mousedown, mouseup, click sequence. Public `chat.whatsapp.com` pages don't
+   show the group name.
 5. **Window:** posts since the last WhatsApp sweep (first run: 14 days).
 
 ## Reading posts
