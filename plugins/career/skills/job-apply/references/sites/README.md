@@ -68,6 +68,9 @@ Copy `_template.md`. Every adapter explains:
 - **Freelance marketplaces** (Upwork, Fiverr, Toptal, …) replace the CV with a profile plus a proposal
   or bid. The adapter must say what replaces the CV, what connects or credits cost, and treat spending
   credits or sending a proposal as a final action that needs the user's confirmation.
+- **Messaging apps** (WhatsApp, Telegram): discovery only, read-only, paced, on the user's own
+  signed-in web client. Following a public channel is private; joining a group exposes the user's
+  number, so it needs the user's approval per group. Never send anything.
 - **International and remote boards** (We Work Remotely, Remote OK, Wellfound, …) often state
   timezone overlap or location limits. Capture them in the fit review.
 
@@ -77,3 +80,4 @@ Copy `_template.md`. Every adapter explains:
 |---|---|---|---|
 | `linkedin` | LinkedIn Jobs | Any country | active |
 | `myjobmag` | MyJobMag Kenya | Kenya | active |
+| `whatsapp` | WhatsApp groups and channels (WhatsApp Web) | Any | active |

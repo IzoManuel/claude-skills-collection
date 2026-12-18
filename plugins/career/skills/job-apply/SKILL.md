@@ -95,7 +95,7 @@ scratchpad or a temp folder, not to the workspace.
 |---|---|
 | `setup.py doctor` / `init` / `sites` | Status and onboarding; create a workspace; list site adapters |
 | `sites/<key>.py collect` / `detail` | Site scripts (where an adapter provides one) that read public listings over plain HTTP: far cheaper than the browser. `sites/myjobmag.py` exists |
-| `sites/<key>.js` | In-page helpers for signed-in sites, run with `javascript_tool` after each page load; return compact card and requirement text. `sites/linkedin.js` exists |
+| `sites/<key>.js` | In-page helpers for signed-in sites, run with `javascript_tool` after each page load; return compact card and requirement text. `sites/linkedin.js` and `sites/whatsapp.js` exist |
 | `jobs.py filter --save new.json --compact < candidates.json` | Drops listings already in the ledger or tracker; adds `age_days`, `band`, `previously_seen` (reposts and cross-site duplicates) and a title `hint` (`in` / `unsure` / `out` from `search.keywords` and `triage` in the config). `--compact` prints one line per listing; the full JSON goes to `--save`. Only what it prints goes forward |
 | `jobs.py triage --from new.json --default "out-of-scope:<reason>" [--skip 3,7] 18=pursue:"<reason>" 10=no-go:"<reason>"` | Record decisions by the index `filter --compact` printed, without writing JSON by hand. Named indexes get their own decision, the rest the default; skipped ones stay out of the ledger |
 | `jobs.py add < triaged.json` | Record triaged listings from JSON (each with `decision` and `reason`) |
