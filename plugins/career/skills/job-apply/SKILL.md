@@ -109,6 +109,7 @@ scratchpad or a temp folder, not to the workspace.
 | `tracker.py add < rows.json` / `tracker.py set "<employer role words>" --status … --next … [--set Col=Value]` / `tracker.py show` | Edit the tracker table by column name instead of rewriting it |
 | `jobs.py band --posted … --deadline …` | Freshness for one listing |
 | `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing); `next --wait` sleeps until the gap has passed instead of returning `WAIT` |
+| `readiness.py next` / `add` / `done` / `snooze` / `list` | Application readiness: gaps outside any one application (name mismatches, weak GitHub, missing certificates, results without numbers) stored in `readiness.json` and reminded one at a time. See [references/readiness.md](references/readiness.md) |
 | `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
 
 ## Modes
@@ -125,6 +126,7 @@ Pick the smallest mode the request needs.
 | `prepare` | "tailor my CV for…", "prepare the application" | CV/PDF (+ email or answers) ready, route inspected |
 | `fill` | "apply to this", "fill the form" | Form populated, stopped at the final button |
 | `submit` | "submit the <X> application" | Submitted, success verified, tracker updated |
+| `readiness` | "what's holding my applications back", "why no responses", after a profile build | Audit from references/readiness.md recorded with `readiness.py add`; one item shown per sweep |
 | `log` | "I submitted X", "X invited me to interview", "X rejected me" | Tracker and ledger updated |
 | `add-site` | "add <site> as a job source" | New adapter written from a supervised first run (see references/sites/README.md) |
 
@@ -184,7 +186,8 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
 - Decide which sites run. Read the master profile's **Target roles** with `md.py section profile "Target"` (search keywords, level,
   out-of-scope list), the standing rules, and each site's adapter.
 - `jobs.py list` to see what's already in flight, and `jobs.py remind`: show any output to the user
-  at the start of the run (skipped or paused long applications and their deadlines).
+  at the start of the run (skipped or paused long applications and their deadlines), then
+  `readiness.py next` and show its one line of advice as is.
 - Window: 0–14 days by default; up to 30 for roles with a future deadline (see Freshness). On a daily
   run, the new listings are those posted since the last sweep; `jobs.py filter` drops the rest.
 
@@ -324,6 +327,7 @@ their standing rules file.
 - [references/cv-patterns.md](references/cv-patterns.md): what strong CVs do, bullet shapes and checklist
 - [references/cv-tailoring.md](references/cv-tailoring.md): the Markdown → HTML → PDF pipeline, general CVs, choosing selected projects, final checks
 - [references/routes.md](references/routes.md): email, guest form, ATS and account routes; setup cost; ATS notes
+- [references/readiness.md](references/readiness.md): application readiness audit and the one-at-a-time reminder
 - [references/answers.md](references/answers.md): field sources, reusable answers, pause-and-ask fields
 - [references/tracker.md](references/tracker.md): statuses, row format, final-action queue
 - [references/sites/README.md](references/sites/README.md): adapter architecture and how to add a site
