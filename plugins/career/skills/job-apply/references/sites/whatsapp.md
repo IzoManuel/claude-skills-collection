@@ -62,6 +62,8 @@ Clicking around inside WhatsApp Web does not reload, so the helpers stay.
 | `__waOpen("<exact name>")` | Opens a chat or channel (dispatches mouse events; a plain `.click()` does nothing) |
 | `__waReset()`, `await __waScroll('bottom' \| 'up')`, `__waCollect()`, `__waOldest()` | Gather loaded posts into a map while scrolling up; returns the count; `__waOldest()` is the oldest ISO date gathered |
 | `__waJobs("<since ISO date>")` | Job-like posts since the date: `index\|date\|chat\|first 260 chars\|links`; `__waMore(n)` for more |
+| `await __waSweep("<name>", "<since>", 8)` | Open a chat, gather posts back to `since` (8 scrolls), and add its job-like posts to `window.__waAll` (deduped). Keep each call to 8 scrolls: `javascript_tool` times out after about 45 s. If `oldest` is still after `since`, call `await __waUp(since, 8)` then `__waFinish(since)` |
+| `__waShow(from, n)` | Lines from `window.__waAll` across all chats read this sweep |
 | `window.__waDateOrder = 'mdy'` | Set when WhatsApp shows US-style dates (default `dmy`) |
 
 Read loop for one chat: one `pace.py next --site whatsapp view` before opening it; the scrolls inside
@@ -110,6 +112,13 @@ r + ' ' + log.join(' ') + '\n' + __waJobs('<since>')
 5. **Window:** posts since the last WhatsApp sweep (first run: 14 days).
 
 ## Reading posts
+
+- **Newly joined groups show nothing from before the join.** They become sources from the next sweep.
+- Big channels (Government Jobs Alert Kenya) post 5–10 bulk notices a day ("X has announced N vacancies",
+  linking to aggregators such as runinga.com). Filter the gathered posts in the page for ICT and tech
+  words before reading, then read the aggregator pages (web fetch) for the ICT roles inside, and check
+  each on the employer's own portal. Many bulk notices are promotional public-service posts or have
+  already closed by the time they are read.
 
 - `__waJobs` keeps posts matching job words. Skim its lines; drop promotions, courses, "send CV to
   this number for a fee" and pyramid offers.

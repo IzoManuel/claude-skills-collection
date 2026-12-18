@@ -112,6 +112,34 @@ window.__waJobs = since => {
   return rows.length + ' job-like posts | ' + window.__wa.length + ' chars\n' + window.__wa.slice(0, 900);
 };
 
+window.__waAll = window.__waAll || [];
+
+window.__waUp = async (since, n = 8) => {
+  let i = 0;
+  for (; i < n; i++) { await window.__waScroll('up'); window.__waCollect(); if (window.__waOldest() && window.__waOldest() < since) break; }
+  return window.__waMsgs.size + ' posts, oldest ' + window.__waOldest() + ', scrolls ' + i;
+};
+
+window.__waFinish = since => {
+  const msgs = [...window.__waMsgs.values()].filter(m => !m.date || m.date >= since);
+  const jobs = msgs.filter(m => window.__waJobRe.test(m.body));
+  const seen = new Set(window.__waAll.map(m => m.body.slice(0, 120)));
+  jobs.forEach(m => { const k = m.body.slice(0, 120); if (!seen.has(k)) { seen.add(k); window.__waAll.push(m); } });
+  return msgs.length + ' posts since ' + since + ', ' + jobs.length + ' job-like; kept ' + window.__waAll.length;
+};
+
+window.__waSweep = async (name, since, n = 8) => {
+  const r = window.__waOpen(name);
+  if (r.startsWith('NOT')) return r;
+  await new Promise(x => setTimeout(x, 4000));
+  window.__waReset(); await window.__waScroll('bottom'); window.__waCollect();
+  const up = await window.__waUp(since, n);
+  return name + ': ' + up + ' | ' + window.__waFinish(since);
+};
+
+window.__waShow = (from = 0, n = 8) => window.__waAll.slice(from, from + n)
+  .map((m, i) => [from + i, m.date, m.chat.slice(0, 18), m.body.slice(0, 150), m.links.slice(0, 1).join(' ')].join('|')).join('\n');
+
 window.__waMore = n => window.__wa.slice(900 + (n - 1) * 950, 900 + n * 950);
 
 'whatsapp helpers ready';
