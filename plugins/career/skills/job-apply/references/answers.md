@@ -37,6 +37,16 @@ Consents and terms (data-processing consent, candidate terms, arbitration clause
 authorisations): summarise what accepting means in a few bullets, then ask. A user's "accept" covers
 that employer's forms in the current run only.
 
+## Expected salary
+
+When a standing rule lets Claude fill expected salary, suggest a figure that matches what the employer
+already pays for the role, not a fixed number. Use the role's pay check: the top of an advertised
+range, else the upper end of the employer's Glassdoor (or similar) range for that role and level,
+else the upper end of the market range for that role and level. Fall back to the profile's minimum
+only when there is no pay data. Record the source in the pay check, and say in the queue when the
+figure is below the profile's minimum. Quoting far above what an employer pays can end an
+application; quoting far below leaves money behind.
+
 ## Fields Claude never types
 
 Government ID and passport numbers, passwords, one-time codes and payment details. Fill everything
