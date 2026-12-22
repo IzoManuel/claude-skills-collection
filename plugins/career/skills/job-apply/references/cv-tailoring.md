@@ -50,18 +50,24 @@ reusing the last CV's choice.
 2. **Score every project** in the master profile's Projects section (and any evidence files in the
    config) against those requirements: how many it directly evidences, how strongly (production and
    client work beats learning or hobby projects), and how recent it is.
-3. **Pick the top 2–3.** Prefer production systems. Use niche projects (mobile, hardware, research)
-   only when the job is in that niche. If the user's standing rules file has a project selection
-   guide, start from it, but still score.
-4. **Write each project for this job:** name it, say what it is in a few words, put the technology the
+3. **Pick the top 2–3, impact first.** Prefer production systems built at work, for clients or with
+   real users. Small personal or side projects (a personal repo, a tutorial build, a weekend tool) read
+   as minor next to them: include one only when it maps directly onto a stated requirement of the job,
+   and never more than one. Use niche projects (mobile, hardware, research) only when the job is in
+   that niche. If the user's standing rules file has a project selection guide, start from it, but
+   still score.
+4. **Describe impact, not features:** who used it, what it replaced or made possible, and scale where
+   known (users, clients, volume, time or cost saved). A feature list without impact reads as a
+   learning project.
+5. **Write each project for this job:** name it, say what it is in a few words, put the technology the
    job cares about in the heading when it matters (e.g. "(PostgreSQL, DynamoDB)" for a data role), and
    describe the parts that match the job, from the source files only.
-5. **Don't repeat the experience bullets.** If a project is already an experience bullet, move the
+6. **Don't repeat the experience bullets.** If a project is already an experience bullet, move the
    detail into the project entry and shorten the bullet, or pick the next project.
-6. **Verify specifics when they matter.** If the job hinges on a detail the profile doesn't state
+7. **Verify specifics when they matter.** If the job hinges on a detail the profile doesn't state
    (which database, which framework version), check the user's own repositories or files when they
    are available locally, and suggest adding what you confirm to the master profile.
-7. **Record the choice** in the fit review ("Selected projects: A, B, C, because …") so the user can
+8. **Record the choice** in the fit review ("Selected projects: A, B, C, because …") so the user can
    see why each was picked and change it.
 
 ## Markdown format for `render_cv.py`
