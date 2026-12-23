@@ -45,3 +45,17 @@ without a story; pivots need one, so keep pivot CVs explicit about transferable 
 - Fit review applies the same rules; for pivots, record the gap and the transferable evidence in the
   reason. Notes tag non-core listings with `[adjacent]` or `[pivot]`.
 - Report results grouped by track so the user sees what each track is worth.
+
+## Lessons from the first all-fields sweep (2026-12-23)
+
+- Check what a site category really holds before attaching it to a field: MyJobMag `security` is
+  physical security (guards, criminology lecturers), not cybersecurity; use `information-technology`
+  plus keywords for security roles. Valid MyJobMag slugs seen: information-technology,
+  research-data-analysis, project-management, product-management, consultancy, customer-care,
+  education, ngo, research, legal, media, engineering, sales-marketing, administration.
+- Tracks share categories (project-management, customer-care, consultancy). Triage one track's batch
+  into the ledger before filtering the next, so the overlap drops out as already seen.
+- Broad categories (education, consultancy) bring many unrelated titles; scan them with the track's
+  keywords plus a few field words and send only plausible titles to detail reads.
+- Adjacent finds often hinge on credentials (vendor certifications, TVETA licence); record those as
+  readiness items when they block a good role.
