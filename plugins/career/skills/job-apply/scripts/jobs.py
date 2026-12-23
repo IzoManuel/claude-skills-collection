@@ -193,10 +193,25 @@ def fuzzy_role(c, keys):
     return None
 
 
-def title_hint(title):
+def track_keywords(track):
+    if not track or track == "core":
+        return []
+    try:
+        import fields
+        return fields.keywords_for(track)
+    except Exception:
+        return []
+
+
+def title_hint(title, track=None):
     t = " " + norm_text(title) + " "
     tri = CFG.get("triage", {})
-    for pat in tri.get("exclude_title", []):
+    extra = track_keywords(track)
+    for kw in extra:
+        words = norm_text(kw).split()
+        if words and all(" " + w + " " in t for w in words):
+            return "in", kw
+    for pat in ([] if extra else tri.get("exclude_title", [])):
         n = norm_text(pat)
         if n and (" " + n + " " in t or " " + n + "s " in t or " " + n + "es " in t):
             return "out", pat
@@ -233,7 +248,9 @@ def cmd_filter(args):
             c["previously_seen"] = {k: prev.get(k) for k in ("source", "url", "status", "decision", "first_seen") if prev.get(k)}
             c["previously_seen"].setdefault("source", "ledger")
         c["age_days"], c["band"] = band(c.get("posted"), c.get("deadline"), c.get("closed", False))
-        c["hint"], c["hint_reason"] = title_hint(c.get("title"))
+        if args.track and args.track != "core":
+            c["track"] = args.track
+        c["hint"], c["hint_reason"] = title_hint(c.get("title"), c.get("track"))
         if c["band"] == "expired" and not args.keep_expired:
             dropped["expired"] += 1
             continue
@@ -284,6 +301,8 @@ def add_items(items):
             "url_key": uk,
             "role_key": rk,
         }
+        if c.get("track"):
+            rec["track"] = c["track"]
         if existing:
             existing.update({k: v for k, v in rec.items() if v is not None})
             existing["updated"] = stamp
@@ -392,11 +411,12 @@ def cmd_notes(args):
             continue
         lines += [f"## {title.get(key, key)}", ""]
         if key == "out-of-scope":
-            lines.append("; ".join(f"{r.get('title')} ({r.get('employer')})" for r in rows) + ".")
+            lines.append("; ".join(f"{r.get('title')} ({r.get('employer')})" + (f" [{r['track']}]" if r.get("track") else "") for r in rows) + ".")
         else:
             for r in rows:
                 link = f" — {r['url']}" if r.get("url") else ""
-                lines.append(f"- **{r.get('title')} — {r.get('employer')}**: {r.get('reason') or r.get('status')}{link}")
+                tag = f" [{r['track']}]" if r.get("track") else ""
+                lines.append(f"- **{r.get('title')} — {r.get('employer')}**{tag}: {r.get('reason') or r.get('status')}{link}")
         lines.append("")
     text = "\n".join(lines)
     if args.out:
@@ -486,6 +506,7 @@ def main():
     f.add_argument("--keep-expired", action="store_true")
     f.add_argument("--save", help="write the full filtered JSON here")
     f.add_argument("--compact", action="store_true", help="print one line per candidate: index|hint|band|age|employer|title")
+    f.add_argument("--track", choices=("core", "adjacent", "pivot"), default="core", help="tag the batch with a field track; title hints use that track's keywords")
     f.set_defaults(fn=cmd_filter)
     a = sub.add_parser("add", help="stdin triaged JSON (each with decision) -> ledger")
     a.set_defaults(fn=cmd_add)

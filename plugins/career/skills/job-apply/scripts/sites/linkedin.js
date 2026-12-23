@@ -5,9 +5,9 @@ window.__jaCards = () => {
   for (const b of document.querySelectorAll('button[aria-label^="Dismiss "]')) {
     if (!/ job$/.test(b.getAttribute('aria-label'))) continue;
     let el = b;
-    for (let i = 0; i < 10 && el; i++) {
+    for (let i = 0; i < 10 && el.parentElement; i++) {
       el = el.parentElement;
-      if (/\bago\b|Easy Apply|Viewed|Applied/.test(el.innerText)) break;
+      if (/\bago\b|Easy Apply|Viewed|Applied|Actively reviewing/.test(el.innerText)) break;
     }
     const L = el.innerText.split('\n').map(s => s.trim().replace(/^Selected,\s*/, '')).filter(s => s && s !== '·');
     const verified = /\(Verified job\)$/.test(L[0]) || L[0] === L[1];
