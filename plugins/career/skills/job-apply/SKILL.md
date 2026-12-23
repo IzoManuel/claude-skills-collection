@@ -110,6 +110,7 @@ scratchpad or a temp folder, not to the workspace.
 | `jobs.py band --posted … --deadline …` | Freshness for one listing |
 | `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing); `next --wait` sleeps until the gap has passed instead of returning `WAIT` |
 | `readiness.py next` / `add` / `done` / `snooze` / `list` | Application readiness: gaps outside any one application (name mismatches, weak GitHub, missing certificates, results without numbers) stored in `readiness.json` and reminded one at a time. See [references/readiness.md](references/readiness.md) |
+| `fields.py add` / `approve` / `list` / `keywords` / `sites` / `remind` | Adjacent and pivot fields: extra search tracks beyond the user's own field, stored in `fields.json`. See [references/fields.md](references/fields.md) |
 | `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
 
 ## Modes
@@ -127,6 +128,7 @@ Pick the smallest mode the request needs.
 | `fill` | "apply to this", "fill the form" | Form populated, stopped at the final button |
 | `submit` | "submit the <X> application" | Submitted, success verified, tracker updated |
 | `readiness` | "what's holding my applications back", "why no responses", after a profile build | Audit from references/readiness.md recorded with `readiness.py add`; one item shown per sweep |
+| `fields` | "suggest adjacent and pivot fields", "add a pivot field" | Suggested lists recorded with `fields.py add`, approved by the user |
 | `log` | "I submitted X", "X invited me to interview", "X rejected me" | Tracker and ledger updated |
 | `add-site` | "add <site> as a job source" | New adapter written from a supervised first run (see references/sites/README.md) |
 
@@ -187,7 +189,10 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
   out-of-scope list), the standing rules, and each site's adapter.
 - `jobs.py list` to see what's already in flight, and `jobs.py remind`: show any output to the user
   at the start of the run (skipped or paused long applications and their deadlines), then
-  `readiness.py next` and show its one line of advice as is.
+  `readiness.py next` and show its one line of advice as is, then `fields.py remind`.
+- Tracks: core (the user's own field) by default; add the adjacent and/or pivot tracks when the user
+  says "sweep adjacent", "sweep pivot" or "all fields" ([references/fields.md](references/fields.md)).
+  Filter each track's batch with `jobs.py filter --track <track>`.
 - Window: 0–14 days by default; up to 30 for roles with a future deadline (see Freshness). On a daily
   run, the new listings are those posted since the last sweep; `jobs.py filter` drops the rest.
 
@@ -327,6 +332,7 @@ their standing rules file.
 - [references/cv-patterns.md](references/cv-patterns.md): what strong CVs do, bullet shapes and checklist
 - [references/cv-tailoring.md](references/cv-tailoring.md): the Markdown → HTML → PDF pipeline, general CVs, choosing selected projects, final checks
 - [references/routes.md](references/routes.md): email, guest form, ATS and account routes; setup cost; ATS notes
+- [references/fields.md](references/fields.md): adjacent and pivot field tracks
 - [references/readiness.md](references/readiness.md): application readiness audit and the one-at-a-time reminder
 - [references/answers.md](references/answers.md): field sources, reusable answers, pause-and-ask fields
 - [references/tracker.md](references/tracker.md): statuses, row format, final-action queue

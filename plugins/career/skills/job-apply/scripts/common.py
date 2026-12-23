@@ -18,6 +18,7 @@ DEFAULTS = {
         "tracker": "application-tracker.md",
         "ledger": "job-ledger.json",
         "readiness": "readiness.json",
+        "fields": "fields.json",
         "cv_dir": "customized-cvs",
         "cv_stylesheet": "customized-cvs/cv-template.css",
         "reviews_dir": "job-reviews",
