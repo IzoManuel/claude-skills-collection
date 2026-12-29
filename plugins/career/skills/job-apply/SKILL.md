@@ -1,6 +1,6 @@
 ---
 name: job-apply
-description: "Job search assistant: builds the user's master career profile, finds jobs on supported sites (LinkedIn, MyJobMag, or any site added as an adapter), checks fit and pay against that profile, writes a tailored CV per job (Markdown → HTML → PDF), fills applications, and stops before every final Submit/Send for the user's go-ahead. Use to build or update the profile, make a CV, run a job sweep, review a posting, check fit or pay, tailor a CV or letter, fill or submit an application, log an outcome, add a job site, or set the skill up. Triggers: 'build my master profile', 'make me a CV', 'run a job sweep', 'daily check', 'check LinkedIn', 'is this a fit', 'apply to this', 'submit the <employer> application', 'add <site> as a job source', 'set up job-apply'."
+description: "Job search assistant: builds the user's master career profile, finds jobs on supported sites (LinkedIn, MyJobMag, or any site added as an adapter), checks fit and pay against that profile, writes a tailored CV per job (Markdown → HTML → PDF), fills applications, and stops before every final Submit/Send for the user's go-ahead. Also finds and tracks opportunities beyond jobs (scholarships, fellowships, grants, government, church and community programs). Use to build or update the profile, make a CV, run a job sweep, find scholarships or fellowships, review a posting, check fit or pay, tailor a CV or letter, fill or submit an application, log an outcome, add a job site, or set the skill up. Triggers: 'build my master profile', 'make me a CV', 'run a job sweep', 'daily check', 'check LinkedIn', 'is this a fit', 'apply to this', 'submit the <employer> application', 'add <site> as a job source', 'find scholarships', 'any fellowships for me', 'what else can you do', 'set up job-apply'."
 ---
 
 # Job Apply
@@ -26,7 +26,9 @@ the final button. The user confirms each submission personally, one application 
    done. Don't run a sweep until the profile is filled.
 3. **Configured:** when the user asks what the skill can do, or on their first request in a session,
    give a short summary: modes, configured default sites, other available sites, and "you can add a
-   site" (see Site adapters). Mention any `TODO` from `doctor` in one line.
+   site" (see Site adapters). Mention any `TODO` from `doctor` in one line. For "what can you do" or
+   "what else can you do", show `capabilities.py list`. At the start of each session, run
+   `capabilities.py tip` and show its one line as is (it stays quiet most days).
 4. **Not installed system-wide** (`doctor` says so): suggest it once per session, with the commands
    from the repository README, so the skill is available in every session and folder.
 5. **Browser check** (before any browser work, and during first-run setup): load the Claude in Chrome
@@ -111,6 +113,8 @@ scratchpad or a temp folder, not to the workspace.
 | `pace.py start\|next\|stop\|end\|status --site <key>` | Page-load budget, gaps and cooldowns for signed-in sites (see Pacing); `next --wait` sleeps until the gap has passed instead of returning `WAIT` |
 | `readiness.py next` / `add` / `done` / `snooze` / `list` | Application readiness: gaps outside any one application (name mismatches, weak GitHub, missing certificates, results without numbers) stored in `readiness.json` and reminded one at a time. See [references/readiness.md](references/readiness.md) |
 | `fields.py add` / `approve` / `list` / `keywords` / `sites` / `remind` | Adjacent and pivot fields: extra search tracks beyond the user's own field, stored in `fields.json`. See [references/fields.md](references/fields.md) |
+| `opportunities.py add` / `list` / `next` / `show` / `status` / `remind` | Opportunities beyond jobs (scholarships, fellowships, grants, government, church and community programs) in `opportunities.json`. See [references/opportunities.md](references/opportunities.md) |
+| `capabilities.py list` / `tip` / `used <ids>` | Everything the skill can do, marked used or unused from the workspace; `tip` shows one unused feature at most every 5 days |
 | `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
 
 ## Modes
@@ -129,6 +133,7 @@ Pick the smallest mode the request needs.
 | `submit` | "submit the <X> application" | Submitted, success verified, tracker updated |
 | `readiness` | "what's holding my applications back", "why no responses", after a profile build | Audit from references/readiness.md recorded with `readiness.py add`; one item shown per sweep |
 | `fields` | "suggest adjacent and pivot fields", "add a pivot field" | Suggested lists recorded with `fields.py add`, approved by the user |
+| `opportunities` | "find scholarships", "any fellowships for me", "my church has a program", a non-job opening | Eligibility checked, best few recorded with `opportunities.py add` and reported with the next step ([references/opportunities.md](references/opportunities.md)) |
 | `log` | "I submitted X", "X invited me to interview", "X rejected me" | Tracker and ledger updated |
 | `add-site` | "add <site> as a job source" | New adapter written from a supervised first run (see references/sites/README.md) |
 
@@ -189,7 +194,8 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
   out-of-scope list), the standing rules, and each site's adapter.
 - `jobs.py list` to see what's already in flight, and `jobs.py remind`: show any output to the user
   at the start of the run (skipped or paused long applications and their deadlines), then
-  `readiness.py next` and show its one line of advice as is, then `fields.py remind`.
+  `readiness.py next` and show its one line of advice as is, then `fields.py remind` and
+  `opportunities.py remind`.
 - Tracks: core (the user's own field) by default; add the adjacent and/or pivot tracks when the user
   says "sweep adjacent", "sweep pivot" or "all fields" ([references/fields.md](references/fields.md)).
   Filter each track's batch with `jobs.py filter --track <track>`.
@@ -334,6 +340,7 @@ their standing rules file.
 - [references/routes.md](references/routes.md): email, guest form, ATS and account routes; setup cost; ATS notes
 - [references/fields.md](references/fields.md): adjacent and pivot field tracks
 - [references/readiness.md](references/readiness.md): application readiness audit and the one-at-a-time reminder
+- [references/opportunities.md](references/opportunities.md): scholarships, fellowships, government, church and community programs, and where they hide
 - [references/answers.md](references/answers.md): field sources, reusable answers, pause-and-ask fields
 - [references/tracker.md](references/tracker.md): statuses, row format, final-action queue
 - [references/sites/README.md](references/sites/README.md): adapter architecture and how to add a site
