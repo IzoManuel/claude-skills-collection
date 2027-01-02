@@ -115,7 +115,8 @@ scratchpad or a temp folder, not to the workspace.
 | `fields.py add` / `approve` / `list` / `keywords` / `sites` / `remind` | Adjacent and pivot fields: extra search tracks beyond the user's own field, stored in `fields.json`. See [references/fields.md](references/fields.md) |
 | `opportunities.py add` / `list` / `next` / `show` / `status` / `remind` | Opportunities beyond jobs (scholarships, fellowships, grants, government, church and community programs) in `opportunities.json`. See [references/opportunities.md](references/opportunities.md) |
 | `capabilities.py list` / `tip` / `used <ids>` | Everything the skill can do, marked used or unused from the workspace; `tip` shows one unused feature at most every 5 days |
-| `render_cv.py <cv.md>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks and contact details. Fix every `FAIL` |
+| `render_cv.py <cv.md> --job <job.txt>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks, contact details and how an ATS reads it (standard headings, visible profile URLs, the job ad's keywords and title). Fix every `FAIL` |
+| `ats.py <cv.md> --job <job.txt>` | The ATS checks alone on a rendered PDF; lists the job terms the CV lacks |
 
 ## Modes
 
@@ -245,13 +246,15 @@ selected projects, and the final checks) and the writing patterns in
 [references/cv-patterns.md](references/cv-patterns.md). If the job needs a fact the profile lacks,
 ask the user, add it to the profile (see profile-building.md), then use it.
 
-Write the CV Markdown in `files.cv_dir` using `cv_filename`, run `render_cv.py`, and fix every `FAIL`.
+Write the CV Markdown in `files.cv_dir` using `cv_filename`, save the job ad text next to the fit
+review, run `render_cv.py <cv.md> --job <job.txt>`, and fix every `FAIL`. For `ats keywords`, add the
+missing terms the profile can support and leave real gaps out (see ATS in cv-tailoring.md).
 Write an email or cover letter only when the route needs one. Several roles may be drafted in
 parallel subagents; review each draft against the source files before rendering.
 
 **CV review gate.** Before filling any form, give the user a link to each CV Markdown file (and any
 email or cover letter draft) with one line on what was tailored: target role, the 2–3 selected
-projects and why. Wait for the user to approve or edit. After edits, re-run `render_cv.py` and fix
+projects and why, and the ATS keyword coverage with the terms left out as real gaps. Wait for the user to approve or edit. After edits, re-run `render_cv.py` and fix
 every `FAIL`. Only approved CVs get uploaded, because re-uploading later can reset fields that were
 already filled. When several roles are ready, present all CVs in one review list rather than one at
 a time.
