@@ -369,8 +369,38 @@ def cmd_list(args):
     if not args.all and not args.status:
         rows = [it for it in rows if it.get("decision") not in ("no-go", "out-of-scope", "expired", "stale")]
     for it in sorted(rows, key=lambda x: x.get("updated", ""), reverse=True):
-        print(f"{it.get('updated', ''):10}  {it.get('status', ''):26}  {it.get('employer')} — {it.get('title')}  {it.get('url') or ''}")
+        ats = f"  ats {it['ats']['coverage']}%" if it.get("ats") else ""
+        print(f"{it.get('updated', ''):10}  {it.get('status', ''):26}  {it.get('employer')} — {it.get('title')}{ats}  {it.get('url') or ''}")
     print(f"{len(rows)} shown of {len(data['items'])} in ledger", file=sys.stderr)
+
+
+def record_ats(ref, result):
+    data = load()
+    hits = find(data, ref)
+    if len(hits) != 1:
+        return f"ats not recorded: {len(hits)} ledger matches for '{ref}'"
+    it = hits[0]
+    it["ats"] = dict(result, date=today().isoformat())
+    it["updated"] = today().isoformat()
+    save(data)
+    return f"ats recorded: {it.get('employer')} — {it.get('title')}: {result['coverage']}%"
+
+
+def cmd_ats(args):
+    data = load()
+    rows = [it for it in data["items"] if it.get("ats")]
+    if args.status:
+        rows = [it for it in rows if it.get("status") == args.status]
+    if not rows:
+        print("No ATS keyword results recorded yet (render_cv.py/ats.py --record).")
+        return
+    for it in sorted(rows, key=lambda x: x["ats"].get("date", ""), reverse=True):
+        a = it["ats"]
+        miss = ", ".join(a.get("gaps") or a.get("missing") or [])
+        print(f"{a.get('date', ''):10}  {a['coverage']:3}%  {a.get('hit')}/{a.get('total')}  {it.get('status', ''):24}  {it.get('employer')} — {it.get('title')}"
+              + (f"  · gaps: {miss}" if miss else ""))
+    avg = round(sum(it["ats"]["coverage"] for it in rows) / len(rows))
+    print(f"average keyword coverage: {avg}% across {len(rows)} job(s)")
 
 
 def cmd_remind(args):
@@ -538,6 +568,9 @@ def main():
     c = sub.add_parser("cards", help="stdin card lines (index|title|company|location|posted|flags) -> candidates JSON")
     c.add_argument("--site", default="linkedin")
     c.set_defaults(fn=cmd_cards)
+    p = sub.add_parser("ats", help="recorded ATS keyword coverage per job, with the average")
+    p.add_argument("--status")
+    p.set_defaults(fn=cmd_ats)
     p = sub.add_parser("pay", help="earlier pay checks for an employer in the reviews folder")
     p.add_argument("employer")
     p.add_argument("--days", type=int, default=90)

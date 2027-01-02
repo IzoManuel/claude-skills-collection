@@ -116,6 +116,7 @@ scratchpad or a temp folder, not to the workspace.
 | `opportunities.py add` / `list` / `next` / `show` / `status` / `remind` | Opportunities beyond jobs (scholarships, fellowships, grants, government, church and community programs) in `opportunities.json`. See [references/opportunities.md](references/opportunities.md) |
 | `capabilities.py list` / `tip` / `used <ids>` | Everything the skill can do, marked used or unused from the workspace; `tip` shows one unused feature at most every 5 days |
 | `render_cv.py <cv.md> --job <job.txt>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks, contact details and how an ATS reads it (standard headings, visible profile URLs, the job ad's keywords and title). Fix every `FAIL` |
+| `jobs.py ats [--status S]` | Recorded ATS keyword coverage per job with the gaps, and the average across jobs |
 | `ats.py <cv.md> --job <job.txt>` | The ATS checks alone on a rendered PDF; lists the job terms the CV lacks and looks each up in the master profile (`ADD?` with the supporting line, or `GAP`) |
 
 ## Modes
@@ -247,7 +248,8 @@ selected projects, and the final checks) and the writing patterns in
 ask the user, add it to the profile (see profile-building.md), then use it.
 
 Write the CV Markdown in `files.cv_dir` using `cv_filename`, save the job ad text next to the fit
-review, run `render_cv.py <cv.md> --job <job.txt>`, and fix every `FAIL`. For `ats keywords`, add the
+review, run `render_cv.py <cv.md> --job <job.txt> --record "<job url>"` (saves the keyword coverage on the
+ledger listing), and fix every `FAIL`. For `ats keywords`, add the
 missing terms the profile can support and leave real gaps out (see ATS in cv-tailoring.md).
 Write an email or cover letter only when the route needs one. Several roles may be drafted in
 parallel subagents; review each draft against the source files before rendering.
