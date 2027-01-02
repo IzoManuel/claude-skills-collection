@@ -73,12 +73,27 @@ def rank(o, now):
     return (-(o.get("fit") or 0), left if left is not None else 10_000)
 
 
+REQUIRED = ("url", "deadline_or_opens", "fees", "covers", "eligible", "eligibility", "steps", "documents", "verified")
+
+
+def missing(o):
+    out = []
+    for k in REQUIRED:
+        if k == "deadline_or_opens":
+            if not (o.get("deadline") or o.get("opens")):
+                out.append("deadline/opens")
+        elif not o.get(k):
+            out.append(k)
+    return out
+
+
 def line(o, now):
     left = days_left(o, now)
     when = f"{o['deadline']} ({left}d)" if left is not None and left >= 0 else (o.get("deadline") or ("next round" if o.get("opens") else "rolling"))
     if left is not None and left < 0:
         when += " passed"
-    return f"{o['id']:26} {o['kind']:11} fit {o.get('fit') or '-'}  {when:22} {o['status']:11} {o['name']}"
+    mark = "" if o.get("verified") else "  [unverified]"
+    return f"{o['id']:26} {o['kind']:11} fit {o.get('fit') or '-'}  {when:22} {o['status']:11} {o['name']}{mark}"
 
 
 def cmd_add(a):
@@ -89,7 +104,8 @@ def cmd_add(a):
             sys.exit("a new opportunity needs --name and --kind")
         o = {"id": a.id, "status": "idea", "added": today().isoformat()}
         d["items"].append(o)
-    for k in ("name", "kind", "org", "url", "deadline", "opens", "why", "fit", "status", "region", "cost", "contact"):
+    for k in ("name", "kind", "org", "url", "deadline", "opens", "why", "fit", "status", "region", "cost", "contact",
+              "fees", "stipend", "eligible", "duration"):
         v = getattr(a, k)
         if v is not None:
             o[k] = v
@@ -99,9 +115,14 @@ def cmd_add(a):
             o[k] = split(v)
     if a.remind is not None:
         o["remind"] = a.remind
+    if a.verified:
+        o["verified"] = {"date": today().isoformat(), "source": a.verified}
     o["updated"] = today().isoformat()
     save(d)
     print("saved: " + line(o, today()))
+    miss = missing(o)
+    if miss:
+        print("  still missing: " + ", ".join(miss))
 
 
 def cmd_list(a):
@@ -121,7 +142,7 @@ def cmd_show(a):
     o = find(load(), a.ref)
     now = today()
     print(line(o, now))
-    for k in ("org", "url", "opens", "region", "cost", "contact", "why"):
+    for k in ("org", "url", "opens", "duration", "region", "fees", "stipend", "eligible", "cost", "contact", "why"):
         if o.get(k):
             print(f"  {k}: {o[k]}")
     for k in LIST_FIELDS:
@@ -131,6 +152,11 @@ def cmd_show(a):
                 print(f"    - {x}")
     for n in o.get("notes", [])[-5:]:
         print(f"  note {n['date']}: {n['text']}")
+    v = o.get("verified")
+    print(f"  verified: {v['date']} from {v['source']}" if v else "  verified: NO")
+    miss = missing(o)
+    if miss:
+        print("  missing: " + ", ".join(miss))
 
 
 def cmd_status(a):
@@ -157,6 +183,17 @@ def cmd_remind(a):
         nxt = (o.get("steps") or [""])[0]
         print(f"{o['name']}: {days_left(o, now)} day(s) left (deadline {o['deadline']}), {o['status']}"
               + (f". Next: {nxt}" if nxt else ""))
+
+
+def cmd_check(a):
+    d, now = load(), today()
+    rows = [o for o in d["items"] if (is_live(o, now) and o.get("deadline")) or a.all]
+    bad = [(o, missing(o)) for o in rows]
+    bad = [(o, m) for o, m in bad if m]
+    for o, m in bad:
+        print(f"{o['id']:34} missing: {', '.join(m)}")
+    print(f"{len(rows) - len(bad)} of {len(rows)} open ones complete" + ("" if not bad else ": complete the rest before reporting them as recommendations")
+          + ("" if a.all else " (future rounds without a deadline are a watch list; --all includes them)"))
 
 
 def cmd_next(a):
@@ -190,6 +227,11 @@ def main():
     s.add_argument("--contact")
     for k in LIST_FIELDS:
         s.add_argument(f"--{k}")
+    s.add_argument("--fees", help="everything the applicant pays (application fee, tuition, test fees), or 'none'")
+    s.add_argument("--stipend", help="living allowance or stipend and amount, or 'none'")
+    s.add_argument("--eligible", help="yes / no / unclear for this user, with the reason")
+    s.add_argument("--duration")
+    s.add_argument("--verified", metavar="OFFICIAL_URL", help="mark as checked today against this official page")
     s.add_argument("--remind", action=argparse.BooleanOptionalAction, default=None)
     s.set_defaults(fn=cmd_add)
     s = sub.add_parser("list", help="open opportunities, best fit first")
@@ -209,6 +251,9 @@ def main():
     s = sub.add_parser("remind", help="open opportunities with a deadline within --within days")
     s.add_argument("--within", type=int, default=21)
     s.set_defaults(fn=cmd_remind)
+    s = sub.add_parser("check", help="open opportunities still missing required details (fees, eligibility, documents, verification…)")
+    s.add_argument("--all", action="store_true")
+    s.set_defaults(fn=cmd_check)
     s = sub.add_parser("next", help="the best open opportunities and their next step")
     s.add_argument("-n", type=int, default=3)
     s.set_defaults(fn=cmd_next)

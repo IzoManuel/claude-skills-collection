@@ -14,6 +14,7 @@ through `scripts/opportunities.py`.
 | `opportunities.py next [-n 3]` | The best open ones with their next step |
 | `opportunities.py show <id>` | One in full |
 | `opportunities.py status <id> [status] [--note … --deadline … --remind/--no-remind]` | Statuses: idea, researching, preparing, applied, shortlisted, won, declined, skipped, closed |
+| `opportunities.py check [--all]` | Open ones still missing required details; nothing goes into a recommendation until this is clean for it |
 | `opportunities.py remind [--within 21]` | Open ones closing within the window; run in sweep preflight and show the output as is |
 
 Kinds: scholarship, fellowship, grant, program, government, church, competition, volunteer, training,
@@ -52,6 +53,34 @@ one they heard about:
    that block it (degree scan, passport, transcripts) also go into `readiness.py add`.
 7. **Report** the best few in one message, numbered, with deadline, fit, what it covers, the catch,
    and the next step. Suggest the best; the user decides.
+
+## Complete details, verified (required)
+
+An opportunity is reported as a recommendation only when `opportunities.py check` shows it complete:
+the official URL, the deadline (or when the next round opens), **everything the applicant pays**
+(application fee, tuition, test fees, travel; "none" when nothing), what it covers and any stipend
+with the amount, the eligibility rules and whether **this user** meets each (age in the start year,
+nationality, degree and year, experience, language, employment or residence limits, service
+commitments), the documents and steps, and `--verified` with the official page the facts came from.
+
+- Aggregators are leads. Every fact comes from the organiser's own page or PDF.
+- When a fetch is refused (403, redirect to another domain, JavaScript-only page), open the official
+  page in the browser (Claude in Chrome, or the built-in browser) and read it there with
+  `get_page_text`. Find the official page through the organiser's parent site (the coordinating
+  university, the ministry, the foundation) when the programme's own domain fails.
+- If it still can't be verified, it goes in a short "couldn't verify" list with the reason and the
+  page tried, never among the recommendations, and never with guessed details.
+- The user's standing rules filter the list (for example "fully funded only, no fees, stipend
+  preferred"): anything with a fee or cost to the user is dropped, not listed.
+
+## What counts as an opportunity
+
+Think wider than scholarships: fellowships and paid research or residency programmes, fully funded
+degrees, exchange and leadership programmes, grants and prize competitions, accelerators for the
+user's own projects, free certification vouchers and exam-fee waivers, conference travel grants and
+diversity scholarships, government schemes (youth, digital skills, public-service graduate
+programmes), church, community and alumni programmes, and volunteer placements with stipends. Search
+each family that fits the profile, not only the one the user named.
 
 ## During job sweeps
 
