@@ -1,6 +1,6 @@
 # Alex Doe
 
-Lisbon, Portugal · +351 900 000 000 · alex.doe@example.com · [LinkedIn](https://www.linkedin.com/in/example) · [GitHub](https://github.com/example)
+Lisbon, Portugal · +351 900 000 000 · alex.doe@example.com · [linkedin.com/in/example](https://www.linkedin.com/in/example) · [github.com/example](https://github.com/example)
 
 Backend developer who builds and runs Python services and data integrations for small product teams, with a focus on reliable releases and clear documentation.
 

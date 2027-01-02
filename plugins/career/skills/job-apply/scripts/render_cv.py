@@ -17,6 +17,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import ats
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
 
@@ -405,6 +407,7 @@ def main():
     ap.add_argument("--css", help="stylesheet path (default: cv-template.css next to the markdown)")
     ap.add_argument("--title", help="HTML <title> / PDF title")
     ap.add_argument("--html-only", action="store_true")
+    ap.add_argument("--job", help="job ad text file (first line: job title) for the ATS keyword and title checks")
     args = ap.parse_args()
 
     md = Path(args.markdown).resolve()
@@ -430,6 +433,13 @@ def main():
     print_pdf(browser, html_path, pdf_path)
     print(f"pdf   {pdf_path}")
     results = checks(pdf_path, md_text)
+    text = ats.pdf_text(pdf_path)
+    if text:
+        results += ats.parse_checks(text, md_text)
+        if args.job:
+            results += ats.keyword_checks(text, Path(args.job).read_text(), md_text)
+        else:
+            results.append(("WARN", "ats keywords", "no --job file: keyword coverage not checked"))
     for status, name, detail in results:
         print(f"{status:4}  {name}: {detail}")
     if any(s == "FAIL" for s, _, _ in results):

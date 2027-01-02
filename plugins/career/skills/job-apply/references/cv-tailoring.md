@@ -7,8 +7,10 @@
 3. **CV Markdown** in `files.cv_dir`, named with `cv_filename` (for example
    `Alex-Doe-Acme-Backend-Developer.md`), written in the format below and the patterns in
    [cv-patterns.md](cv-patterns.md).
-4. **Render:** `render_cv.py` turns the Markdown into HTML linked to the workspace stylesheet
-   (`files.cv_stylesheet`), then into a PDF, and checks it.
+4. **Render:** save the job ad's text (title on the first line) as
+   `<reviews_dir>/YYYY-MM-DD-<company>-<role>-job.txt`, then run `render_cv.py <cv.md> --job <that file>`.
+   It turns the Markdown into HTML linked to the workspace stylesheet (`files.cv_stylesheet`), then
+   into a PDF, and checks it, including how an applicant tracking system (ATS) reads it (see ATS below).
 5. **Review (gate):** link the `.md` file for the user and wait for approval before any form is
    filled or the PDF uploaded. Edits go into the Markdown and are re-rendered, never into the HTML or
    PDF.
@@ -75,7 +77,7 @@ reusing the last CV's choice.
 ```markdown
 # Alex Doe
 
-Lisbon, Portugal · +351 900 000 000 · alex.doe@example.com · [LinkedIn](https://www.linkedin.com/in/example) · [GitHub](https://github.com/example)
+Lisbon, Portugal · +351 900 000 000 · alex.doe@example.com · [linkedin.com/in/example](https://www.linkedin.com/in/example) · [github.com/example](https://github.com/example)
 
 <one summary paragraph>
 
@@ -119,7 +121,7 @@ How it maps to `cv-template.css`:
 ## Render and check
 
 ```bash
-python3 <skill-dir>/scripts/render_cv.py "<workspace>/<cv_dir>/<cv filename>.md"
+python3 <skill-dir>/scripts/render_cv.py "<workspace>/<cv_dir>/<cv filename>.md" --job "<workspace>/<reviews_dir>/<date>-<company>-<role>-job.txt"
 ```
 
 It writes the `.html` and `.pdf` next to the markdown and prints checks:
@@ -130,6 +132,30 @@ It writes the `.html` and `.pdf` next to the markdown and prints checks:
 | links | at least 3 clickable links (email, LinkedIn, GitHub) |
 | header/footer | no `file://`, no date/time stamp, no page-title header in the text |
 | contact | name, email and phone appear in the text |
+| ats headings | Experience, Education and Skills sections exist under standard names |
+| ats links | profile links show their URL as text (`[linkedin.com/in/you](https://…)`), since text-only parsers drop link targets |
+| ats keywords | share of the job ad's tools and skills (a built-in vocabulary) found in the PDF text: PASS at 70%+, WARN 50–69%, FAIL below |
+| ats title | the job title's words appear in the name line or summary |
+
+`scripts/ats.py <cv.md> --job <file>` runs the ATS checks alone on an already rendered PDF.
+
+## ATS (automated screening)
+
+Most employers pass CVs through an applicant tracking system before a person reads them. It extracts
+the PDF's text, files it under standard headings, and ranks it by how well the words match the ad.
+The CV format here is built for that: one column, real text (no images or icons), standard section
+names, the role title, employer and dates on one line, and no tables, text boxes or headers and
+footers. What varies per job is the wording:
+
+- Use the ad's exact terms where the profile supports them: if the ad says "SQL", "CI/CD" or
+  "identity and access management", write those words, not only "PostgreSQL" or "pipelines" or "IAM".
+- Put the job title's words in the summary when they honestly describe the user ("full-stack
+  developer", "DevOps and systems engineer"); never claim a title the user didn't hold.
+- Skills appear both in the Skills list and in the bullets that prove them.
+- `ats keywords` lists the missing terms. Add each one only when the master profile has evidence for
+  it; the rest are real gaps, so record them in the fit review and leave them out. A WARN from honest
+  gaps is fine; never pad the CV with terms the user can't back up in an interview.
+- Show the missing terms and the coverage in the CV review gate so the user sees the trade-off.
 
 Fix every FAIL by editing the markdown and re-running. Never hand-edit the HTML: the markdown is the
 working copy.
