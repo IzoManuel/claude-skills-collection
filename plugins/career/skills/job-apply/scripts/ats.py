@@ -90,6 +90,24 @@ def suggestions(miss, profile):
     return out
 
 
+def result(text, job_text, md_name, profile=None):
+    terms, hit, miss = coverage(text, job_text)
+    if not terms:
+        return None
+    r = {"coverage": round(100 * len(hit) / len(terms)), "hit": len(hit), "total": len(terms), "missing": miss, "cv": md_name}
+    if profile:
+        r["gaps"] = [t for t, ev in suggestions(miss, profile) if not ev]
+    return r
+
+
+def record(ref, text, job_text, md_name):
+    r = result(text, job_text, md_name, profile_text())
+    if not r:
+        return "ats not recorded: no known job terms in the ad"
+    import jobs
+    return jobs.record_ats(ref, r)
+
+
 def parse_checks(text, md_text):
     out = []
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
@@ -134,6 +152,7 @@ def main():
     ap = argparse.ArgumentParser(prog="ats.py", description="Check a rendered CV the way an applicant tracking system reads it.")
     ap.add_argument("cv", help="the CV markdown (its PDF must sit next to it)")
     ap.add_argument("--job", help="text file with the job ad; first line is the job title")
+    ap.add_argument("--record", metavar="JOB", help="save the keyword result on this ledger listing (URL or employer/role words)")
     ap.add_argument("--no-evidence", action="store_true", help="skip looking up missing terms in the master profile")
     a = ap.parse_args()
     md = Path(a.cv)
@@ -156,6 +175,8 @@ def main():
             print("Missing terms, checked against the master profile:")
             for term, ev in suggestions(miss, prof):
                 print(f"  ADD?  {term}: profile says \"{ev}\"" if ev else f"  GAP   {term}: no evidence in the profile, leave it out")
+    if a.job and a.record:
+        print(record(a.record, text, Path(a.job).read_text(), md.name))
     sys.exit(1 if any(s == "FAIL" for s, _, _ in res) else 0)
 
 

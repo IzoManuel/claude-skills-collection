@@ -137,7 +137,11 @@ It writes the `.html` and `.pdf` next to the markdown and prints checks:
 | ats keywords | share of the job ad's tools and skills (a built-in vocabulary) found in the PDF text: PASS at 70%+, WARN 50–69%, FAIL below |
 | ats title | the job title's words appear in the name line or summary |
 
-`scripts/ats.py <cv.md> --job <file>` runs the ATS checks alone on an already rendered PDF.
+`scripts/ats.py <cv.md> --job <file>` runs the ATS checks alone on an already rendered PDF. Add
+`--record "<job url or employer/role words>"` (to either script) to save the coverage, matched
+count and gaps on that job's ledger listing; `jobs.py ats` lists them with the average, and the
+tracker's Fit summary should carry the same figure ("ATS keywords 86% (gaps: …)"). Re-record after
+every CV edit so the saved figure matches the CV that was sent.
 
 ## ATS (automated screening)
 

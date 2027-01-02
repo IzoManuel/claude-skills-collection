@@ -408,6 +408,7 @@ def main():
     ap.add_argument("--title", help="HTML <title> / PDF title")
     ap.add_argument("--html-only", action="store_true")
     ap.add_argument("--job", help="job ad text file (first line: job title) for the ATS keyword and title checks")
+    ap.add_argument("--record", metavar="JOB", help="save the keyword result on this ledger listing (URL or employer/role words)")
     args = ap.parse_args()
 
     md = Path(args.markdown).resolve()
@@ -438,6 +439,8 @@ def main():
         results += ats.parse_checks(text, md_text)
         if args.job:
             results += ats.keyword_checks(text, Path(args.job).read_text(), md_text)
+            if args.record:
+                print(ats.record(args.record, text, Path(args.job).read_text(), md.name))
         else:
             results.append(("WARN", "ats keywords", "no --job file: keyword coverage not checked"))
     for status, name, detail in results:
