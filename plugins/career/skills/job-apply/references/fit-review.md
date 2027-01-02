@@ -52,7 +52,9 @@ A role without a recorded pay check must not be filled or queued.
    flag it in the queue.
 
 Record the result as a **Pay check** line in the review file and in the final-action queue entry,
-with links. Never present an estimate as an offer.
+with links, and in the ledger with `jobs.py paycheck` (listed, Glassdoor and level-matched market
+ranges, the ad's experience band, sources). `jobs.py quote <job>` then gives the expected salary to
+enter (answers.md). Never present an estimate as an offer.
 
 ## 5. Write the review
 

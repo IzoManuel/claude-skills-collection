@@ -524,6 +524,68 @@ def cmd_pay(args):
         print(f"no pay check for '{args.employer}' in the last {args.days} days")
 
 
+def parse_range(v):
+    if not v or v.lower() in ("none", "no", "-"):
+        return None
+    nums = [int(float(x.replace(",", ""))) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", v)]
+    if not nums:
+        sys.exit(f"cannot read range '{v}' (use LOW-HIGH, e.g. 50000-120000, or 'none')")
+    return [min(nums), max(nums)]
+
+
+def pay_quote(pay):
+    for key, label in (("listed", "top of the advertised range"), ("glassdoor", "upper end of the employer's Glassdoor range"),
+                       ("market", "upper end of the market range for this level")):
+        r = pay.get(key)
+        if r:
+            return r[1], label
+    return None, "no pay data: fall back to the profile minimum"
+
+
+def show_pay(it):
+    p = it["pay"]
+    fmt = lambda r: f"{r[0]:,}-{r[1]:,}" if r else "none"
+    q, why = pay_quote(p)
+    mn = (CFG.get("minimum_pay") or {}).get("amount")
+    flag = f"  ⚠ below the profile minimum ({mn:,})" if q and mn and q < mn else ""
+    return (f"{it.get('employer')} — {it.get('title')} [{p.get('level') or 'level ?'}] "
+            f"listed {fmt(p.get('listed'))} · glassdoor {fmt(p.get('glassdoor'))} · market {fmt(p.get('market'))} "
+            f"{p.get('currency', '')}/{p.get('period', 'month')}\n  quote: {q:,} ({why}){flag}" if q else
+            f"{it.get('employer')} — {it.get('title')}: {why}")
+
+
+def cmd_paycheck(args):
+    data = load()
+    hits = find(data, args.ref)
+    if len(hits) != 1:
+        sys.exit(f"{len(hits)} matches for '{args.ref}'")
+    it = hits[0]
+    listed = parse_range(args.listed)
+    if not listed and args.glassdoor is None:
+        sys.exit("run the Glassdoor search first (fit-review.md step 2) and pass --glassdoor LOW-HIGH or --glassdoor none")
+    if not listed and not args.level:
+        sys.exit("--level is required (the experience band the ad asks for, e.g. '1-3 yrs'): market figures must match it")
+    it["pay"] = {"listed": listed, "glassdoor": parse_range(args.glassdoor), "market": parse_range(args.market),
+                 "level": args.level, "currency": args.currency or (CFG.get("market") or {}).get("currency", ""),
+                 "period": args.period, "sources": [s.strip() for s in (args.sources or "").split(",") if s.strip()],
+                 "date": today().isoformat()}
+    q, _ = pay_quote(it["pay"])
+    it["pay"]["quote"] = q
+    it["updated"] = today().isoformat()
+    save(data)
+    print(show_pay(it))
+
+
+def cmd_quote(args):
+    data = load()
+    hits = find(data, args.ref)
+    if len(hits) != 1:
+        sys.exit(f"{len(hits)} matches for '{args.ref}'")
+    if not hits[0].get("pay"):
+        sys.exit("no structured pay check for this job: run jobs.py paycheck first; don't fill expected salary without it")
+    print(show_pay(hits[0]))
+
+
 def cmd_band(args):
     age, b = band(args.posted, args.deadline)
     print(json.dumps({"today": today().isoformat(), "age_days": age, "band": b}))
@@ -571,6 +633,19 @@ def main():
     p = sub.add_parser("ats", help="recorded ATS keyword coverage per job, with the average")
     p.add_argument("--status")
     p.set_defaults(fn=cmd_ats)
+    p = sub.add_parser("paycheck", help="record a job's pay check (listed / Glassdoor / market for the ad's level) and compute the salary to quote")
+    p.add_argument("ref")
+    p.add_argument("--listed", help="advertised range LOW-HIGH")
+    p.add_argument("--glassdoor", help="employer's Glassdoor range for the role LOW-HIGH, or 'none' when the search found nothing")
+    p.add_argument("--market", help="market range LOW-HIGH for the same role AND the ad's experience level")
+    p.add_argument("--level", help="experience band the ad asks for, e.g. '1-3 yrs'")
+    p.add_argument("--currency")
+    p.add_argument("--period", default="month", choices=("month", "year"))
+    p.add_argument("--sources", help="comma-separated source URLs")
+    p.set_defaults(fn=cmd_paycheck)
+    p = sub.add_parser("quote", help="the expected salary to enter for a job, from its recorded pay check")
+    p.add_argument("ref")
+    p.set_defaults(fn=cmd_quote)
     p = sub.add_parser("pay", help="earlier pay checks for an employer in the reviews folder")
     p.add_argument("employer")
     p.add_argument("--days", type=int, default=90)
