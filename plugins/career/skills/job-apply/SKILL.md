@@ -116,7 +116,7 @@ scratchpad or a temp folder, not to the workspace.
 | `opportunities.py add` / `list` / `next` / `show` / `status` / `remind` | Opportunities beyond jobs (scholarships, fellowships, grants, government, church and community programs) in `opportunities.json`. See [references/opportunities.md](references/opportunities.md) |
 | `capabilities.py list` / `tip` / `used <ids>` | Everything the skill can do, marked used or unused from the workspace; `tip` shows one unused feature at most every 5 days |
 | `render_cv.py <cv.md> --job <job.txt>` | Markdown → HTML (workspace stylesheet) → PDF in a headless Chromium browser, then checks pages, links, header/footer leaks, contact details and how an ATS reads it (standard headings, visible profile URLs, the job ad's keywords and title). Fix every `FAIL` |
-| `ats.py <cv.md> --job <job.txt>` | The ATS checks alone on a rendered PDF; lists the job terms the CV lacks |
+| `ats.py <cv.md> --job <job.txt>` | The ATS checks alone on a rendered PDF; lists the job terms the CV lacks and looks each up in the master profile (`ADD?` with the supporting line, or `GAP`) |
 
 ## Modes
 

@@ -152,8 +152,12 @@ footers. What varies per job is the wording:
 - Put the job title's words in the summary when they honestly describe the user ("full-stack
   developer", "DevOps and systems engineer"); never claim a title the user didn't hold.
 - Skills appear both in the Skills list and in the bullets that prove them.
-- `ats keywords` lists the missing terms. Add each one only when the master profile has evidence for
-  it; the rest are real gaps, so record them in the fit review and leave them out. A WARN from honest
+- `ats keywords` lists the missing terms, and `ats.py` then looks each one up in the master profile:
+  `ADD?` shows the profile line (with its section) that may support it, `GAP` means no evidence.
+  `ADD?` is a lead, not a verdict: "Windows" under Operating Systems is not Windows Server
+  administration, and "Networking" under Education supports "networking fundamentals (coursework)",
+  not networking experience. Add a term only in words the evidence supports; the `GAP` ones are real
+  gaps, so record them in the fit review and leave them out. A WARN from honest
   gaps is fine; never pad the CV with terms the user can't back up in an interview.
 - Show the missing terms and the coverage in the CV review gate so the user sees the trade-off.
 

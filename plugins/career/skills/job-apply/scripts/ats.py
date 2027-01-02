@@ -60,6 +60,36 @@ def title_words(job_text):
     return first
 
 
+def profile_text():
+    try:
+        import common
+        cfg = common.load_config()
+        p = common.ws_file(cfg, "profile")
+        return p.read_text() if p.exists() else ""
+    except Exception:
+        return ""
+
+
+def evidence(term, profile):
+    head = ""
+    for ln in profile.splitlines():
+        s = ln.strip()
+        if s.startswith("#"):
+            head = s.lstrip("# ").strip()
+            continue
+        if s and has(term, s):
+            return f"[{head[:40]}] " + s.lstrip("-* ").strip()[:120]
+    return None
+
+
+def suggestions(miss, profile):
+    out = []
+    for term in miss:
+        ev = evidence(term, profile)
+        out.append((term, ev))
+    return out
+
+
 def parse_checks(text, md_text):
     out = []
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
@@ -104,6 +134,7 @@ def main():
     ap = argparse.ArgumentParser(prog="ats.py", description="Check a rendered CV the way an applicant tracking system reads it.")
     ap.add_argument("cv", help="the CV markdown (its PDF must sit next to it)")
     ap.add_argument("--job", help="text file with the job ad; first line is the job title")
+    ap.add_argument("--no-evidence", action="store_true", help="skip looking up missing terms in the master profile")
     a = ap.parse_args()
     md = Path(a.cv)
     pdf = md.with_suffix(".pdf")
@@ -118,6 +149,13 @@ def main():
         res += keyword_checks(text, Path(a.job).read_text(), md_text)
     for s, k, m in res:
         print(f"{s:5} {k}: {m}")
+    if a.job and not a.no_evidence:
+        _, _, miss = coverage(text, Path(a.job).read_text())
+        prof = profile_text()
+        if miss and prof:
+            print("Missing terms, checked against the master profile:")
+            for term, ev in suggestions(miss, prof):
+                print(f"  ADD?  {term}: profile says \"{ev}\"" if ev else f"  GAP   {term}: no evidence in the profile, leave it out")
     sys.exit(1 if any(s == "FAIL" for s, _, _ in res) else 0)
 
 
