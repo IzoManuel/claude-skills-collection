@@ -102,6 +102,7 @@ scratchpad or a temp folder, not to the workspace.
 | `jobs.py triage --from new.json --default "out-of-scope:<reason>" [--skip 3,7] 18=pursue:"<reason>" 10=no-go:"<reason>"` | Record decisions by the index `filter --compact` printed, without writing JSON by hand. Named indexes get their own decision, the rest the default; skipped ones stay out of the ledger |
 | `jobs.py add < triaged.json` | Record triaged listings from JSON (each with `decision` and `reason`) |
 | `jobs.py cards --site linkedin < cards.txt` | Card lines from an in-page helper (`index\|title\|company\|location\|posted\|flags`) → candidates JSON with ISO posted dates; pipe into `jobs.py filter` |
+| `jobs.py paycheck <job> --glassdoor …\|none --market LOW-HIGH --level "1-3 yrs" [--listed …] --sources …` / `jobs.py quote <job>` | Record a role's pay check in the ledger (refuses without the Glassdoor search and the ad's experience level) and get the expected salary to enter, with a below-minimum flag. Never fill expected salary without `quote` |
 | `jobs.py pay "<employer>"` | Pay-check lines for an employer from reviews in the last 90 days, instead of opening review files |
 | `md.py toc\|section\|grep <file> …` | Read only the needed part of a Markdown file. `<file>` is a path or `profile`, `rules`, `tracker`. `toc` lists headings with sizes; `section profile "Target Role Directions"` prints one section (`--no-sub`, `--all`, `--max`); `grep profile "Stripe\|Kotlin"` prints matching lines with their section. Use it instead of reading the master profile whole |
 | `jobs.py status "<url or employer/role words>" [<status>] [--note …] [--deadline D] [--remind\|--no-remind]` | Update a listing. `--remind` flags one the user skipped or paused (long portal or paper process) for deadline reminders; status can be omitted to keep it |
@@ -178,7 +179,8 @@ Sweeps repeat daily, so prefer the cheapest reliable way at each step:
 2. **Triage** from `jobs.py filter --compact`: decide from the one-line list; open details only for
    `in` and plausible `unsure` lines. Read details with the site script's `detail --brief` command when
    there is one (dates, experience, route and the requirements section only).
-3. **Pay checks:** `jobs.py pay "<employer>"` first; reuse a check from the last 90 days.
+3. **Pay checks:** `jobs.py pay "<employer>"` first; reuse a check from the last 90 days. Record each
+   with `jobs.py paycheck` and fill expected salary only from `jobs.py quote`.
 4. **Records:** `jobs.py triage` (or `add`) for every triaged listing, `jobs.py notes` for the sweep
    file, `tracker.py` for tracker rows. Don't rewrite files by hand.
 5. **Profile and evidence:** `md.py toc profile` once, then `md.py section` or `md.py grep` for the

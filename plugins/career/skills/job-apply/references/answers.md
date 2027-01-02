@@ -43,8 +43,16 @@ When a standing rule lets Claude fill expected salary, suggest a figure that mat
 already pays for the role, not a fixed number. Use the role's pay check: the top of an advertised
 range, else the upper end of the employer's Glassdoor (or similar) range for that role and level,
 else the upper end of the market range for that role and level. Fall back to the profile's minimum
-only when there is no pay data. Record the source in the pay check, and say in the queue when the
-figure is below the profile's minimum. Quoting far above what an employer pays can end an
+only when there is no pay data. Record the pay check with `jobs.py paycheck <job> --listed … | --glassdoor LOW-HIGH|none --market LOW-HIGH
+--level "<the ad's experience band>" --sources …`, and enter only the figure `jobs.py quote <job>` prints;
+it says when the figure is below the profile's minimum, which goes in the queue.
+
+- The market range must be for the **ad's experience level**, not the user's: a "1-3 years" role is
+  priced from junior figures even when the user has more experience. A Kenya-wide average that mixes
+  all levels is not a market range for the role; find a level-specific one or take the band's figures
+  from level-split sources.
+- `paycheck` refuses to record without the Glassdoor search (`--glassdoor none` when it found nothing)
+  and without `--level`. Quoting far above what an employer pays can end an
 application; quoting far below leaves money behind.
 
 ## Fields Claude never types
